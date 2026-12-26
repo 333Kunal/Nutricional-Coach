@@ -94,6 +94,7 @@ export class RevisionesNuevoComponent implements OnInit {
         error: () => undefined
       });
       this.elegirPaciente(id);
+      this.usarSmartPlan(id);
     } else {
       this.cargarPacientes();
     }
@@ -262,6 +263,15 @@ export class RevisionesNuevoComponent implements OnInit {
 
   volver(): void {
     this.router.navigate(this.pacienteFijo ? ['/pacientes', this.pacienteId] : ['/revisiones']);
+  }
+
+  /** Coming from Smart Plan, start with its draft. It can still be edited before saving. */
+  private usarSmartPlan(id: string): void {
+    const borrador = history.state?.smartPlan;
+    if (borrador?.patientId === id) {
+      this.plan.ajustesDieta = borrador.diet ?? '';
+      this.plan.ajustesEntreno = borrador.training ?? '';
+    }
   }
 
   /** The API sends patients in pages, starting at 1. */

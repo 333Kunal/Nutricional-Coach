@@ -10,6 +10,7 @@ import { RevisionesListComponent } from './pages/revisiones-list/revisiones-list
 import { RevisionesNuevoComponent } from './pages/revisiones-nuevo/revisiones-nuevo.component';
 import { RevisionesDetalleComponent } from './pages/revisiones-detalle/revisiones-detalle.component';
 import { RecordatoriosListComponent } from './pages/recordatorios-list/recordatorios-list.component';
+import { SmartPlanComponent } from './pages/smart-plan/smart-plan.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/pacientes', pathMatch: 'full' },
@@ -24,6 +25,7 @@ export const routes: Routes = [
   { path: 'revisiones/nueva', title: 'Write review | Nutricional Coach', component: RevisionesNuevoComponent },
   { path: 'revisiones/:id', title: 'Review | Nutricional Coach', component: RevisionesDetalleComponent },
   { path: 'recordatorios', title: 'Reminders | Nutricional Coach', component: RecordatoriosListComponent },
+  { path: 'smart-plan', title: 'Smart Plan | Nutricional Coach', component: SmartPlanComponent },
   // An old or mistyped address opens the patients list instead of an empty page.
   { path: '**', redirectTo: '/pacientes' }
 ];

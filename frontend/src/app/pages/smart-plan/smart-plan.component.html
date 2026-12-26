@@ -1,0 +1,197 @@
+<main class="page">
+  <h1>Smart Plan</h1>
+  <p class="page-lead">
+    AI drafts next month's plan from a patient's goal, measurements and last
+    review. You check it and decide what to use.
+  </p>
+
+  <div class="layout">
+    <form (ngSubmit)="suggest()" novalidate>
+      <fieldset [disabled]="loading">
+        <div class="field">
+          <label for="patient">Patient</label>
+          <div class="control" [class.invalid]="submitted && !patientId">
+            <select
+              id="patient"
+              name="patient"
+              [ngModel]="patientId"
+              (ngModelChange)="choosePatient($event)"
+              aria-describedby="patient-error"
+              [attr.aria-invalid]="submitted && !patientId"
+            >
+              <option value="">
+                {{
+                  patientsState === "loading"
+                    ? "Loading patients…"
+                    : "Choose a patient"
+                }}
+              </option>
+              @for (p of patients; track p.id) {
+                <option [value]="p.id">{{ name(p) }}</option>
+              }
+            </select>
+          </div>
+          @if (patientsState === "failed") {
+            <p class="field-error" id="patient-error">
+              The patients did not load. Reload the page to try again.
+            </p>
+          } @else if (submitted && !patientId) {
+            <p class="field-error" id="patient-error">
+              Choose who this plan is for.
+            </p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="avoid">Allergies, conditions and foods to avoid</label>
+          <div class="control" [class.invalid]="submitted && !avoid.trim()">
+            <textarea
+              id="avoid"
+              name="avoid"
+              rows="3"
+              [maxlength]="maxLength"
+              [(ngModel)]="avoid"
+              (ngModelChange)="clearPlan()"
+              aria-describedby="avoid-hint"
+              [attr.aria-invalid]="submitted && !avoid.trim()"
+            ></textarea>
+          </div>
+          <p
+            id="avoid-hint"
+            [class]="submitted && !avoid.trim() ? 'field-error' : 'hint'"
+          >
+            Separate them with commas. If there are none, write "none".
+          </p>
+        </div>
+
+        <div class="field">
+          <label for="focus"
+            >What should this plan help with?
+            <span class="optional">(optional)</span></label
+          >
+          <div class="control">
+            <input
+              id="focus"
+              name="focus"
+              type="text"
+              autocomplete="off"
+              [maxlength]="maxLength"
+              [(ngModel)]="focus"
+            />
+          </div>
+          <div class="ideas" role="group" aria-label="Common requests">
+            @for (idea of focusIdeas; track idea) {
+              <button
+                type="button"
+                [attr.aria-pressed]="focus === idea"
+                (click)="focus = idea"
+              >
+                {{ idea }}
+              </button>
+            }
+          </div>
+        </div>
+      </fieldset>
+
+      <button type="submit" class="btn btn-primary" [disabled]="loading">
+        {{ loading ? "Drafting…" : plan ? "Draft again" : "Draft a plan" }}
+      </button>
+      <p class="hint">
+        The patient's name, email and phone are not sent to the AI. Their goal,
+        measurements, last review and note are.
+      </p>
+    </form>
+
+    <section class="result" aria-live="polite" [attr.aria-busy]="loading">
+      @if (error) {
+        <div class="notice notice-error" role="alert">
+          <svg
+            class="icon"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7.5v5.5m0 3.5v.01" />
+          </svg>
+          <span>{{ error }}</span>
+        </div>
+      } @else if (loading) {
+        <h2>Drafting a plan for {{ patientName }}…</h2>
+        <p class="soft">
+          This usually takes a few seconds, and up to a minute when the free AI
+          service is busy.
+        </p>
+      } @else if (plan) {
+        <h2>
+          {{ planIsEmpty ? "No plan drafted for " : "Draft for "
+          }}{{ patientName }}
+        </h2>
+        @if (plan.summary) {
+          <p class="summary">{{ plan.summary }}</p>
+        }
+
+        @if (plan.checkFirst.length) {
+          <div class="check">
+            <h3>Check with the patient first</h3>
+            <ul>
+              @for (c of plan.checkFirst; track $index) {
+                <li>{{ c }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (!planIsEmpty) {
+          @if (plan.diet) {
+            <h3>Diet</h3>
+            <p>{{ plan.diet }}</p>
+          }
+          @if (plan.training) {
+            <h3>Training</h3>
+            <p>{{ plan.training }}</p>
+          }
+          @if (plan.meals.length) {
+            <h3>Meal ideas</h3>
+            <dl>
+              @for (m of plan.meals; track $index) {
+                <div>
+                  <dt>{{ m.time }}</dt>
+                  <dd>{{ m.idea }}</dd>
+                </div>
+              }
+            </dl>
+          }
+          <p class="soft warning">
+            AI can make mistakes. Check every meal for hidden ingredients{{
+              avoid.trim().toLowerCase() === "none"
+                ? ""
+                : ", including: " + avoid.trim()
+            }}.
+          </p>
+
+          @if (plan.diet || plan.training) {
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="useInReview()"
+            >
+              Use in a review
+            </button>
+            <p class="hint">
+              Opens the review form with the diet and training filled in. You
+              can edit them before saving.
+            </p>
+          }
+        }
+      } @else {
+        <h2>Your draft appears here</h2>
+        <p class="soft">
+          You get diet and training changes, four meal ideas, and things to
+          check with the patient. Nothing is saved until you use it in a review.
+        </p>
+      }
+    </section>
+  </div>
+</main>

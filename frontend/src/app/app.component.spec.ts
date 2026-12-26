@@ -19,12 +19,12 @@ describe('AppComponent', () => {
     expect(fixture.nativeElement.querySelector('.brand').textContent).toContain('Nutricional Coach');
   });
 
-  it('should link to the three main sections', () => {
+  it('should link to the four main sections', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const enlaces = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav a'));
-    expect(enlaces.map((a) => a.textContent?.trim())).toEqual(['Patients', 'Reviews', 'Reminders']);
-    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/pacientes', '/revisiones', '/recordatorios']);
+    expect(enlaces.map((a) => a.textContent?.trim())).toEqual(['Patients', 'Reviews', 'Reminders', 'Smart Plan']);
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/pacientes', '/revisiones', '/recordatorios', '/smart-plan']);
   });
 
   it('should give every page a browser tab name', () => {
