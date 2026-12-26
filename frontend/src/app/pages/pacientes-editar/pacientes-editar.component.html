@@ -1,18 +1,28 @@
-<h2>Editar paciente</h2>
+<main class="page">
+  <button type="button" class="btn btn-quiet" (click)="cancelar()">
+    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+    {{ cargado ? 'Back to patient' : 'Back to patients' }}
+  </button>
 
-<div *ngIf="cargando">Cargando datos del paciente...</div>
+  <h1>Edit patient</h1>
 
-<div *ngIf="!cargando && !cargado && error" class="error">
-  {{ error }}
-  <button type="button" (click)="cancelar()">Volver</button>
-</div>
+  @if (cargando) {
+    <p class="page-lead" role="status">Loading patient…</p>
+  } @else if (!cargado) {
+    <div class="notice notice-error" role="alert">
+      <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.5v.01" /></svg>
+      <span>{{ error }}</span>
+    </div>
+  } @else {
+    <p class="page-lead">{{ nombreGuardado }}</p>
 
-<app-paciente-form
-  *ngIf="!cargando && cargado"
-  [paciente]="paciente"
-  [cargando]="guardando"
-  [error]="error"
-  [submitLabel]="guardando ? 'Guardando...' : 'Guardar cambios'"
-  (submitted)="guardar()"
-  (cancelled)="cancelar()"
-></app-paciente-form>
+    <app-paciente-form
+      [paciente]="paciente"
+      [cargando]="guardando"
+      [error]="error"
+      [submitLabel]="guardando ? 'Saving…' : 'Save changes'"
+      (submitted)="guardar()"
+      (cancelled)="cancelar()"
+    />
+  }
+</main>

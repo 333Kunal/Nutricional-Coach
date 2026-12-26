@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AppComponent } from './app.component';
+import { routes } from './app.routes';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
@@ -11,25 +12,22 @@ describe('AppComponent', () => {
     }).compileComponents();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it(`should have the 'frontend' title`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('frontend');
-  });
-
-  it('should render navigation links for main sections', () => {
+  it('should create the app and show its name', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    const navText = compiled.querySelector('nav')?.textContent ?? '';
-    expect(navText).toContain('Pacientes');
-    expect(navText).toContain('Revisiones');
-    expect(navText).toContain('Recordatorios');
+    expect(fixture.componentInstance).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.brand').textContent).toContain('Nutricional Coach');
+  });
+
+  it('should link to the three main sections', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const enlaces = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav a'));
+    expect(enlaces.map((a) => a.textContent?.trim())).toEqual(['Patients', 'Reviews', 'Reminders']);
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/pacientes', '/revisiones', '/recordatorios']);
+  });
+
+  it('should give every page a browser tab name', () => {
+    expect(routes.filter((r) => r.component).every((r) => !!r.title)).toBeTrue();
   });
 });

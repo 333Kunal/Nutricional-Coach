@@ -2,12 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Frontend</title>
+  <!-- Shown for a moment while the app loads. After that, app.routes.ts sets the name of each page. -->
+  <title>Nutricional Coach</title>
   <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!-- "viewport-fit=cover" lets the phone menu sit correctly above the home bar on newer phones -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Track patients' measurements, monthly reviews and reminders in one place.">
+  <!-- Colours the browser bar on phones to match the menu -->
+  <meta name="theme-color" content="#ffffff">
+  <!-- Tab icon: the same small body composition bar as the logo -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3CclipPath id='c'%3E%3Crect y='4' width='32' height='24' rx='4'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath fill='%237a1f4b' d='M0 4h18v24H0z'/%3E%3Cpath fill='%23d99a1c' d='M18 4h7v24h-7z'/%3E%3Cpath fill='%23cbd5cf' d='M25 4h7v24h-7z'/%3E%3C/g%3E%3C/svg%3E">
 </head>
 <body>
   <app-root></app-root>
+  <noscript>This app needs JavaScript. Turn it on in your browser settings, then reload the page.</noscript>
 </body>
 </html>

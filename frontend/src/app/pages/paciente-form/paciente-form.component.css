@@ -1,26 +1,72 @@
-.campo {
-  margin-bottom: 1rem;
+form { max-width: 58rem; }
+
+fieldset {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 2rem 0 2rem 14rem;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 
-.campo label {
-  display: block;
-  margin-bottom: 0.25rem;
-  font-weight: bold;
+/* Section name sits on the left, its boxes on the right */
+legend {
+  float: left;
+  width: 14rem;
+  margin-left: -14rem;
+  padding: 0;
+  font: 650 1.375rem/1.2 var(--font-display);
+  letter-spacing: -0.015em;
 }
 
-.campo input {
-  width: 100%;
-  max-width: 400px;
-  padding: 0.4rem;
-  box-sizing: border-box;
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
 }
 
-button {
+.goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+
+.goals button {
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--control-line);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  font-size: 0.9375rem;
   cursor: pointer;
-  margin-right: 0.5rem;
 }
 
-.error {
-  color: #b00;
-  margin: 0.5rem 0;
+.goals button:hover { border-color: var(--beet); }
+
+.goals button[aria-pressed="true"] {
+  border-color: var(--beet);
+  background: var(--beet-tint);
+  color: var(--beet-dark);
+  font-weight: 600;
+}
+
+.end {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem 0 0 14rem;
+  border-top: 1px solid var(--line);
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+@media (max-width: 56rem) {
+  fieldset { padding: 1.5rem 0; }
+  legend { width: 100%; margin: 0 0 1rem; }
+  .fields, .field { clear: both; }
+  .end { padding-left: 0; }
+}
+
+@media (max-width: 34rem) {
+  .fields { grid-template-columns: 1fr; }
 }

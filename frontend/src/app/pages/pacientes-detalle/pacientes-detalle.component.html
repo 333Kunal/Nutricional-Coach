@@ -1,30 +1,162 @@
-<h2>Detalle del paciente</h2>
+<main class="page">
+  <a class="btn btn-quiet" routerLink="/pacientes">
+    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+    Back to patients
+  </a>
 
-<div *ngIf="error" class="error">{{ error }}</div>
-<div *ngIf="errorEliminar" class="error">{{ errorEliminar }}</div>
+  @if (cargando) {
+    <p class="page-lead" role="status">Loading patient…</p>
+  } @else if (error) {
+    <h1>Patient</h1>
+    <div class="notice notice-error" role="alert">
+      <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.5v.01" /></svg>
+      <span>{{ error }}</span>
+    </div>
+    <button type="button" class="btn retry" (click)="cargar()">Try again</button>
+  } @else if (paciente) {
+    <header>
+      <div>
+        <h1>{{ paciente.nombre }} {{ paciente.apellidos }}</h1>
+        <p class="page-lead">{{ paciente.objetivo || 'No goal set' }}</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" [routerLink]="['mediciones', 'nueva']">Add measurement</a>
+        <a class="btn" [routerLink]="['revisiones', 'nueva']">Write review</a>
+        <a class="btn" routerLink="editar">Edit</a>
+      </div>
+    </header>
 
-<div *ngIf="cargando && !paciente">Cargando paciente...</div>
+    <div class="layout">
+      <div>
+        <section aria-labelledby="t-cuerpo">
+          @if (fallos.mediciones) {
+            <h2 id="t-cuerpo">Body composition</h2>
+            <p class="soft">Measurements did not load. Reload the page to try again.</p>
+          } @else if (!mediciones) {
+            <h2 id="t-cuerpo">Body composition</h2>
+            <p class="soft" role="status">Loading measurements…</p>
+          } @else if (ultima) {
+            <div class="row">
+              <div>
+                <h2 id="t-cuerpo">Body composition</h2>
+                <p class="soft">Measured {{ ultima.fecha | date: 'd MMMM y' }}</p>
+              </div>
+              <strong class="weight">{{ ultima.pesoKg | number: '1.0-1' }} kg</strong>
+            </div>
 
-<div *ngIf="paciente && !error">
-  <dl>
-    <dt>ID</dt>
-    <dd>{{ paciente.id }}</dd>
-    <dt>Nombre</dt>
-    <dd>{{ paciente.nombre }} {{ paciente.apellidos }}</dd>
-    <dt>Email</dt>
-    <dd>{{ paciente.email }}</dd>
-    <dt>Teléfono</dt>
-    <dd>{{ paciente.telefono || '-' }}</dd>
-    <dt>Objetivo</dt>
-    <dd>{{ paciente.objetivo || '-' }}</dd>
-    <dt>Fecha alta</dt>
-    <dd>{{ paciente.fechaAlta || '-' }}</dd>
-  </dl>
-  <button type="button" (click)="irEditar()">Editar</button>
-  <button type="button" (click)="irMediciones()">Mediciones biométricas</button>
-  <button type="button" (click)="irNuevaRevision()">Nueva revisión mensual</button>
-  <button type="button" (click)="eliminar()" [disabled]="eliminando" class="btn-eliminar">
-    {{ eliminando ? 'Eliminando...' : 'Eliminar' }}
-  </button>
-  <button type="button" (click)="volver()">Volver al listado</button>
-</div>
+            <div class="bar" aria-hidden="true">
+              @for (p of partes; track p.clase) {
+                <span [class]="p.clase" [style.width.%]="p.pct"></span>
+              }
+            </div>
+            <dl class="parts">
+              @for (p of partes; track p.clase) {
+                <div [class]="p.clase">
+                  <dt>{{ p.nombre }}</dt>
+                  <dd>{{ p.kg | number: '1.0-1' }} kg <span>{{ p.pct | number: '1.0-1' }}%</span></dd>
+                </div>
+              }
+            </dl>
+            @if (cambios) {
+              <p class="changes">{{ cambios }} <span>Compared with the measurement before.</span></p>
+            }
+          } @else {
+            <h2 id="t-cuerpo">Body composition</h2>
+            <div class="bar bar-empty" aria-hidden="true"></div>
+            <p class="soft">No measurements yet. Add the first one to see fat and muscle here.</p>
+          }
+        </section>
+
+        @if (mediciones && mediciones.length > 1) {
+          <section aria-labelledby="t-progreso">
+            <div class="row">
+              <h2 id="t-progreso">Progress</h2>
+              <a class="link" routerLink="mediciones">All measurements</a>
+            </div>
+            <div class="tabs" role="group" aria-label="What the chart shows">
+              @for (m of metricas; track m.id) {
+                <button type="button" [attr.aria-pressed]="metrica.id === m.id" (click)="elegir(m)">{{ m.nombre }}</button>
+              }
+            </div>
+            @if (puntos.length > 1) {
+              <div class="chart">
+                <canvas #lienzo role="img" [attr.aria-label]="metrica.nombre + ' over time. The same numbers are on the All measurements page.'"></canvas>
+              </div>
+            } @else {
+              <p class="soft">Record {{ metrica.nombre | lowercase }} at least twice to see a chart.</p>
+            }
+          </section>
+        } @else if (ultima) {
+          <a class="link" routerLink="mediciones">All measurements</a>
+        }
+      </div>
+
+      <aside>
+        <section>
+          <h2>Next reminder</h2>
+          @if (fallos.recordatorio) {
+            <p class="soft">Reminders did not load.</p>
+          } @else if (recordatorio) {
+            <p class="when" [class.overdue]="recordatorioVencido">
+              {{ recordatorio.fechaProgramada | date: 'd MMMM y' }}
+              @if (recordatorioVencido) {
+                <span>Overdue</span>
+              }
+            </p>
+            <p class="soft">{{ recordatorio.tipo === 'REVISION_MENSUAL' ? 'Monthly review' : 'Check-in' }}</p>
+          } @else {
+            <p class="soft">Nothing planned.</p>
+          }
+        </section>
+
+        <section>
+          <h2>Last review</h2>
+          @if (fallos.revision) {
+            <p class="soft">Reviews did not load.</p>
+          } @else if (revision) {
+            <p class="when">{{ revision.fechaRevision | date: 'd MMMM y' }}</p>
+            @if (revision.ajustesDieta) {
+              <p><span class="soft">Diet:</span> {{ revision.ajustesDieta }}</p>
+            }
+            @if (revision.ajustesEntreno) {
+              <p><span class="soft">Training:</span> {{ revision.ajustesEntreno }}</p>
+            }
+            <a class="link" [routerLink]="['/revisiones', revision.id]">Open review</a>
+          } @else {
+            <p class="soft">No reviews yet.</p>
+          }
+        </section>
+
+        <section>
+          <h2>Contact</h2>
+          <p><a class="link" [href]="'mailto:' + paciente.email">{{ paciente.email }}</a></p>
+          @if (paciente.telefono) {
+            <p><a class="link" [href]="'tel:' + paciente.telefono">{{ paciente.telefono }}</a></p>
+          }
+          @if (paciente.fechaAlta) {
+            <p class="soft">Patient since {{ paciente.fechaAlta | date: 'd MMMM y' }}</p>
+          }
+        </section>
+
+        <button type="button" class="btn btn-quiet danger" (click)="confirmarEliminar()">Remove patient</button>
+      </aside>
+    </div>
+
+    <dialog #dialogo aria-labelledby="t-eliminar">
+      <h2 id="t-eliminar">Remove {{ paciente.nombre }} {{ paciente.apellidos }}?</h2>
+      <p>They will no longer appear in your patients list. You can't undo this from the app.</p>
+      @if (errorEliminar) {
+        <div class="notice notice-error" role="alert">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.5v.01" /></svg>
+          <span>{{ errorEliminar }}</span>
+        </div>
+      }
+      <div class="actions">
+        <button type="button" class="btn" (click)="cerrarDialogo()">Keep patient</button>
+        <button type="button" class="btn btn-danger" [disabled]="eliminando" (click)="eliminar()">
+          {{ eliminando ? 'Removing…' : 'Remove patient' }}
+        </button>
+      </div>
+    </dialog>
+  }
+</main>

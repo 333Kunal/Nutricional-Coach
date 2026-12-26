@@ -1,156 +1,166 @@
-<h2>Nueva revisión mensual</h2>
-
-<form (ngSubmit)="guardar()" #f="ngForm">
-  <div class="campo">
-    <label for="pacienteId">ID del paciente *</label>
-    <input
-      id="pacienteId"
-      name="pacienteId"
-      type="text"
-      [(ngModel)]="revision.pacienteId"
-      (blur)="cargarMediciones(revision.pacienteId)"
-      required
-    />
-  </div>
-
-  <div class="campo">
-    <label for="fechaRevision">Fecha de revisión</label>
-    <input
-      id="fechaRevision"
-      name="fechaRevision"
-      type="date"
-      [(ngModel)]="revision.fechaRevision"
-    />
-  </div>
-
-  <div class="campo" *ngIf="mediciones.length > 0">
-    <label for="medicionAnteriorSelect">Seleccionar medición anterior</label>
-    <select
-      id="medicionAnteriorSelect"
-      name="medicionAnteriorSelect"
-      [(ngModel)]="revision.medicionAnteriorId"
-      (change)="recalcularDeltas()"
-    >
-      <option value="">-- Seleccionar --</option>
-      <option *ngFor="let m of mediciones" [value]="m.id">
-        {{ m.fecha }} ({{ m.pesoKg }} kg, {{ m.grasaPct }}% grasa)
-      </option>
-    </select>
-  </div>
-
-  <div class="campo" *ngIf="mediciones.length === 0">
-    <label for="medicionAnteriorId">ID medición anterior</label>
-    <input
-      id="medicionAnteriorId"
-      name="medicionAnteriorId"
-      type="text"
-      [(ngModel)]="revision.medicionAnteriorId"
-    />
-  </div>
-
-  <div class="campo" *ngIf="mediciones.length > 0">
-    <label for="medicionActualSelect">Seleccionar medición actual</label>
-    <select
-      id="medicionActualSelect"
-      name="medicionActualSelect"
-      [(ngModel)]="revision.medicionActualId"
-      (change)="recalcularDeltas()"
-    >
-      <option value="">-- Seleccionar --</option>
-      <option *ngFor="let m of mediciones" [value]="m.id">
-        {{ m.fecha }} ({{ m.pesoKg }} kg, {{ m.grasaPct }}% grasa)
-      </option>
-    </select>
-  </div>
-
-  <div class="campo" *ngIf="mediciones.length === 0">
-    <label for="medicionActualId">ID medición actual</label>
-    <input
-      id="medicionActualId"
-      name="medicionActualId"
-      type="text"
-      [(ngModel)]="revision.medicionActualId"
-    />
-  </div>
-
-  <div class="campo">
-    <label for="deltaPeso">Delta peso (kg)</label>
-    <input
-      id="deltaPeso"
-      name="deltaPeso"
-      type="number"
-      step="0.1"
-      [(ngModel)]="revision.deltaPeso"
-    />
-  </div>
-
-  <div class="campo">
-    <label for="deltaGrasa">Delta grasa corporal (%)</label>
-    <input
-      id="deltaGrasa"
-      name="deltaGrasa"
-      type="number"
-      step="0.1"
-      [(ngModel)]="revision.deltaGrasa"
-    />
-  </div>
-
-  <div class="campo">
-    <label for="deltaMusculo">Delta masa muscular (kg)</label>
-    <input
-      id="deltaMusculo"
-      name="deltaMusculo"
-      type="number"
-      step="0.1"
-      [(ngModel)]="revision.deltaMusculo"
-    />
-  </div>
-
-  <div class="campo">
-    <label for="ajustesDieta">Ajustes de dieta</label>
-    <textarea
-      id="ajustesDieta"
-      name="ajustesDieta"
-      rows="3"
-      [(ngModel)]="revision.ajustesDieta"
-    ></textarea>
-  </div>
-
-  <div class="campo">
-    <label for="ajustesEntreno">Ajustes de entrenamiento</label>
-    <textarea
-      id="ajustesEntreno"
-      name="ajustesEntreno"
-      rows="3"
-      [(ngModel)]="revision.ajustesEntreno"
-    ></textarea>
-  </div>
-
-  <div class="campo">
-    <label for="comentariosAjuste">Comentarios de ajuste</label>
-    <textarea
-      id="comentariosAjuste"
-      name="comentariosAjuste"
-      rows="2"
-      [(ngModel)]="revision.comentariosAjuste"
-    ></textarea>
-  </div>
-
-  <div *ngIf="error" class="error">{{ error }}</div>
-
-  <button type="submit" [disabled]="cargando">
-    {{ cargando ? 'Guardando...' : 'Crear revisión' }}
+<main class="page">
+  <button type="button" class="btn btn-quiet" (click)="volver()">
+    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+    {{ pacienteFijo ? 'Back to patient' : 'Back to reviews' }}
   </button>
-  <button type="button" (click)="volver()">Cancelar</button>
-</form>
 
-<div *ngIf="exito && revisionCreada" class="exito">
-  <p>{{ exito }}</p>
-  <p>
-    Deltas registrados: Peso {{ revisionCreada.deltaPeso ?? 0 }} kg |
-    Grasa {{ revisionCreada.deltaGrasa ?? 0 }} % |
-    Músculo {{ revisionCreada.deltaMusculo ?? 0 }} kg
-  </p>
-  <button type="button" (click)="verDetalleCreada()">Ver detalle y PDF</button>
-  <button type="button" (click)="volver()">Volver al listado</button>
-</div>
+  <h1>Write review</h1>
+  <p class="page-lead">{{ nombrePaciente ? 'For ' + nombrePaciente : 'Compare two measurements and set the plan for the next month.' }}</p>
+
+  <form class="layout" [class.known]="pacienteFijo" (ngSubmit)="guardar()" novalidate>
+    <div class="main">
+      <div class="pair">
+        @if (!pacienteFijo) {
+          <div class="field">
+            <label for="paciente">Patient</label>
+            <div class="control" [class.invalid]="enviado && !pacienteId">
+              <select id="paciente" name="paciente" [ngModel]="pacienteId" (ngModelChange)="elegirPaciente($event)"
+                aria-describedby="paciente-error" [attr.aria-invalid]="enviado && !pacienteId">
+                <option value="">Choose a patient</option>
+                @for (p of pacientes; track p.id) {
+                  <option [value]="p.id">{{ nombre(p) }}</option>
+                }
+              </select>
+            </div>
+            @if (falloPacientes) {
+              <p class="field-error" id="paciente-error">The patients did not load. Reload the page to try again.</p>
+            } @else if (enviado && !pacienteId) {
+              <p class="field-error" id="paciente-error">Choose who this review is for.</p>
+            }
+          </div>
+        }
+        <div class="field">
+          <label for="fecha">Review date</label>
+          <div class="control" [class.invalid]="errorFecha">
+            <input id="fecha" name="fecha" type="date" [(ngModel)]="fecha" [max]="hoy"
+              aria-describedby="fecha-error" [attr.aria-invalid]="!!errorFecha" />
+          </div>
+          @if (errorFecha) {
+            <p class="field-error" id="fecha-error">{{ errorFecha }}</p>
+          }
+        </div>
+      </div>
+
+      @if (pacienteId) {
+        <section aria-labelledby="t-comparar">
+          <h2 id="t-comparar">Compare measurements</h2>
+          @if (falloMediciones) {
+            <p class="soft">The measurements did not load. Reload the page to compare them.</p>
+          } @else if (!mediciones) {
+            <p class="soft" role="status">Loading measurements…</p>
+          } @else if (mediciones.length < 2) {
+            <p class="soft">
+              You need two measurements to compare, and this patient has {{ mediciones.length || 'none' }}. You can still
+              write the plan, or <a class="link" [routerLink]="['/pacientes', pacienteId, 'mediciones', 'nueva']">add a measurement</a> first.
+            </p>
+          } @else {
+            <div class="pair">
+              <div class="field">
+                <label for="antes">Before</label>
+                <div class="control" [class.invalid]="errorComparacion">
+                  <select id="antes" name="antes" [(ngModel)]="antesId" aria-describedby="comparar-error"
+                    [attr.aria-invalid]="!!errorComparacion">
+                    <ng-container *ngTemplateOutlet="opciones" />
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="despues">After</label>
+                <div class="control" [class.invalid]="errorComparacion">
+                  <select id="despues" name="despues" [(ngModel)]="despuesId" aria-describedby="comparar-error"
+                    [attr.aria-invalid]="!!errorComparacion">
+                    <ng-container *ngTemplateOutlet="opciones" />
+                  </select>
+                </div>
+              </div>
+            </div>
+            @if (errorComparacion) {
+              <p class="field-error" id="comparar-error">{{ errorComparacion }}</p>
+            }
+            @if (barras.length) {
+              <div class="result">
+                @for (b of barras; track b.titulo) {
+                  <span>{{ b.titulo }}</span>
+                  <div class="bar" aria-hidden="true">
+                    <span class="muscle" [style.width.%]="b.musculo"></span>
+                    <span class="fat" [style.width.%]="b.grasa"></span>
+                    <span class="rest" [style.width.%]="b.resto"></span>
+                  </div>
+                  <strong>{{ b.pesoKg | number: '1.0-1' }} kg</strong>
+                }
+              </div>
+              <ul>
+                <li class="muscle">Muscle</li>
+                <li class="fat">Fat</li>
+                <li class="rest">Everything else</li>
+              </ul>
+              <p class="changes" role="status">{{ resumen }}</p>
+            }
+          }
+        </section>
+      }
+
+      <section aria-labelledby="t-plan">
+        <h2 id="t-plan">New plan</h2>
+        @for (c of campos; track c.id) {
+          <div class="field">
+            <label [for]="c.id">{{ c.etiqueta }}</label>
+            <div class="control" [class.invalid]="enviado && planVacio">
+              <textarea [id]="c.id" [name]="c.id" rows="3" [maxlength]="maximo" [(ngModel)]="plan[c.id]"
+                [attr.aria-describedby]="c.id + '-ayuda'" [attr.aria-invalid]="enviado && planVacio"></textarea>
+            </div>
+            <p class="hint" [id]="c.id + '-ayuda'">
+              <span>{{ c.ayuda }}</span>
+              <span>{{ plan[c.id].length }} of {{ maximo }}</span>
+            </p>
+          </div>
+        }
+        @if (enviado && planVacio) {
+          <p class="field-error" role="alert">Fill in at least one of the three boxes.</p>
+        }
+      </section>
+
+      @if (error) {
+        <div class="notice notice-error" role="alert">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.5v.01" /></svg>
+          <span>{{ error }}</span>
+        </div>
+      }
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" [disabled]="guardando">{{ guardando ? 'Saving…' : 'Save review' }}</button>
+        <button type="button" class="btn" (click)="volver()">Cancel</button>
+      </div>
+      <p class="soft">Saving marks this month's reminder as done and plans the next one.</p>
+    </div>
+
+    <aside>
+      @if (notaPaciente) {
+        <section>
+          <h2>Patient's note</h2>
+          <p>{{ notaPaciente }}</p>
+        </section>
+      }
+      <section>
+        <h2>Last plan</h2>
+        @if (ultimaRevision; as r) {
+          <p class="soft">{{ r.fechaRevision | date: 'd MMMM y' }}</p>
+          @for (c of campos; track c.id) {
+            @if (r[c.id]) {
+              <h3>{{ c.etiqueta }}</h3>
+              <p>{{ r[c.id] }}</p>
+            }
+          }
+        } @else {
+          <p class="soft">{{ pacienteId ? 'This is the first review for this patient.' : 'Choose a patient to see their last plan here.' }}</p>
+        }
+      </section>
+    </aside>
+  </form>
+</main>
+
+<ng-template #opciones>
+  <option value="">Don't compare</option>
+  @for (m of mediciones; track m.id) {
+    <option [value]="m.id">{{ m.fecha | date: 'd MMM y' }}: {{ m.pesoKg | number: '1.0-1' }} kg, {{ m.grasaPct | number: '1.0-1' }}% fat</option>
+  }
+</ng-template>

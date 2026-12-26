@@ -1,15 +1,30 @@
-<h2>Nuevo paciente</h2>
+<main class="page">
+  <button type="button" class="btn btn-quiet" (click)="irListado()">
+    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+    Back to patients
+  </button>
 
-<app-paciente-form
-  [paciente]="paciente"
-  [cargando]="cargando"
-  [error]="error"
-  [submitLabel]="cargando ? 'Guardando...' : 'Dar de alta'"
-  (submitted)="guardar()"
-  (cancelled)="irListado()"
-></app-paciente-form>
+  @if (pacienteCreado; as p) {
+    <section role="status">
+      <h1>{{ p.nombre }} {{ p.apellidos }} is added</h1>
+      <p class="page-lead">Next, record a first measurement, so you have a starting point to compare with.</p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" (click)="irPrimeraMedicion()">Add first measurement</button>
+        <button type="button" class="btn" (click)="irPaciente()">View patient</button>
+        <button type="button" class="btn" (click)="anadirOtro()">Add another patient</button>
+      </div>
+    </section>
+  } @else {
+    <h1>Add patient</h1>
+    <p class="page-lead">A monthly follow-up reminder is created for you when you save.</p>
 
-<div *ngIf="exito" class="exito">
-  {{ exito }}
-  <button type="button" (click)="irListado()">Ver listado</button>
-</div>
+    <app-paciente-form
+      [paciente]="paciente"
+      [cargando]="cargando"
+      [error]="error"
+      [submitLabel]="cargando ? 'Saving…' : 'Add patient'"
+      (submitted)="guardar()"
+      (cancelled)="irListado()"
+    />
+  }
+</main>

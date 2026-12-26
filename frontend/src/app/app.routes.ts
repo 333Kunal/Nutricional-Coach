@@ -13,15 +13,17 @@ import { RecordatoriosListComponent } from './pages/recordatorios-list/recordato
 
 export const routes: Routes = [
   { path: '', redirectTo: '/pacientes', pathMatch: 'full' },
-  { path: 'pacientes', component: PacientesListComponent },
-  { path: 'pacientes/nuevo', component: PacientesNuevoComponent },
-  { path: 'pacientes/:id/editar', component: PacientesEditarComponent },
-  { path: 'pacientes/:id', component: PacientesDetalleComponent },
-  { path: 'pacientes/:id/mediciones', component: MedicionesListComponent },
-  { path: 'pacientes/:id/mediciones/nueva', component: MedicionNuevoComponent },
-  { path: 'pacientes/:id/revisiones/nueva', component: RevisionesNuevoComponent },
-  { path: 'revisiones', component: RevisionesListComponent },
-  { path: 'revisiones/nueva', component: RevisionesNuevoComponent },
-  { path: 'revisiones/:id', component: RevisionesDetalleComponent },
-  { path: 'recordatorios', component: RecordatoriosListComponent }
+  { path: 'pacientes', title: 'Patients | Nutricional Coach', component: PacientesListComponent },
+  { path: 'pacientes/nuevo', title: 'Add patient | Nutricional Coach', component: PacientesNuevoComponent },
+  { path: 'pacientes/:id/editar', title: 'Edit patient | Nutricional Coach', component: PacientesEditarComponent },
+  { path: 'pacientes/:id', title: 'Patient | Nutricional Coach', component: PacientesDetalleComponent },
+  { path: 'pacientes/:id/mediciones', title: 'Measurements | Nutricional Coach', component: MedicionesListComponent },
+  { path: 'pacientes/:id/mediciones/nueva', title: 'Add measurement | Nutricional Coach', component: MedicionNuevoComponent },
+  { path: 'pacientes/:id/revisiones/nueva', title: 'Write review | Nutricional Coach', component: RevisionesNuevoComponent },
+  { path: 'revisiones', title: 'Reviews | Nutricional Coach', component: RevisionesListComponent },
+  { path: 'revisiones/nueva', title: 'Write review | Nutricional Coach', component: RevisionesNuevoComponent },
+  { path: 'revisiones/:id', title: 'Review | Nutricional Coach', component: RevisionesDetalleComponent },
+  { path: 'recordatorios', title: 'Reminders | Nutricional Coach', component: RecordatoriosListComponent },
+  // An old or mistyped address opens the patients list instead of an empty page.
+  { path: '**', redirectTo: '/pacientes' }
 ];

@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
 import { API_BASE_URL } from '../../core/api.config';
@@ -9,7 +9,8 @@ import { RevisionesDetalleComponent } from './revisiones-detalle.component';
 
 describe('RevisionesDetalleComponent', () => {
   let httpMock: HttpTestingController;
-  const baseUrl = `${API_BASE_URL}/revisiones`;
+  let fixture: ComponentFixture<RevisionesDetalleComponent>;
+  const url = `${API_BASE_URL}/revisiones/rev-1`;
 
   const revisionBase: RevisionDTO = {
     id: 'rev-1',
@@ -17,10 +18,8 @@ describe('RevisionesDetalleComponent', () => {
     fechaRevision: '2026-12-18',
     deltaPeso: -1.5,
     deltaGrasa: -1.0,
-    deltaMusculo: 0.4,
     ajustesDieta: '2100 kcal',
-    ajustesEntreno: '4 días fuerza',
-    comentariosAjuste: 'Buen progreso'
+    comentariosAjuste: 'Good progress'
   };
 
   beforeEach(async () => {
@@ -30,124 +29,83 @@ describe('RevisionesDetalleComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ id: 'rev-1' }) } }
-        }
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'rev-1' }) } } }
       ]
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(RevisionesDetalleComponent);
+    fixture.detectChanges();
   });
 
-  afterEach(() => {
-    httpMock.verify();
+  afterEach(() => httpMock.verify());
+
+  const texto = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  function cargar(revision: RevisionDTO): void {
+    httpMock.expectOne(url).flush(revision);
+    httpMock
+      .expectOne(`${API_BASE_URL}/pacientes/pac-1`)
+      .flush({ id: 'pac-1', nombre: 'Carlos', apellidos: 'Méndez', email: 'carlos@example.com' });
+  }
+
+  it('shows the plan and the saved differences when no measurements are linked', () => {
+    cargar(revisionBase);
+    fixture.detectChanges();
+    expect(texto()).toContain('December 2026 review');
+    expect(texto()).toContain('Carlos Méndez');
+    expect(texto()).toContain('2100 kcal');
+    expect(texto()).toContain('No training changes written.');
+    expect(texto()).toContain('−1.5');
+    expect(texto()).not.toContain('Before');
   });
 
-  it('muestra "Pendiente de generar" cuando pdfUrl falta o está en blanco y muestra la URL cuando existe', () => {
-    const fixture = TestBed.createComponent(RevisionesDetalleComponent);
+  it('compares the two linked measurements and never guesses a missing value', () => {
+    cargar({ ...revisionBase, medicionAnteriorId: 'm-1', medicionActualId: 'm-2', deltaMusculo: 59.1 });
+    httpMock.expectOne(`${API_BASE_URL}/pacientes/pac-1/mediciones`).flush([
+      { id: 'm-1', fecha: '2026-10-01', pesoKg: 78, grasaPct: 19.5 },
+      { id: 'm-2', fecha: '2026-11-01', pesoKg: 76.2, grasaPct: 17.8, masaMuscularKg: 59.1 }
+    ]);
     fixture.detectChanges();
 
-    const initReq = httpMock.expectOne(`${baseUrl}/rev-1`);
-    expect(initReq.request.method).toBe('GET');
-    initReq.flush({ ...revisionBase, pdfUrl: undefined });
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('URL del PDF');
-    expect(fixture.nativeElement.textContent).toContain('Pendiente de generar');
-
-    fixture.componentInstance.cargar('rev-1');
-    httpMock.expectOne(`${baseUrl}/rev-1`).flush({ ...revisionBase, pdfUrl: '   ' });
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Pendiente de generar');
-
-    fixture.componentInstance.cargar('rev-1');
-    httpMock.expectOne(`${baseUrl}/rev-1`).flush({
-      ...revisionBase,
-      pdfUrl: '/api/v1/revisiones/rev-1/pdf'
-    });
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('/api/v1/revisiones/rev-1/pdf');
-    expect(fixture.nativeElement.textContent).not.toContain('Pendiente de generar');
+    const filas = fixture.componentInstance.filas;
+    expect(filas.map((f) => f.etiqueta)).toEqual(['Weight', 'Body fat', 'Muscle']);
+    expect(filas[0].cambio).toBe(-1.8);
+    expect(filas[2].cambio).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.bar').length).toBe(2);
   });
 
-  it('descargarPdf descarga el PDF y refresca la revisión para mostrar el pdfUrl persistido', () => {
+  it('downloads the PDF with a readable file name', () => {
     spyOn(window.URL, 'createObjectURL').and.returnValue('blob:mock-pdf');
     const revokeSpy = spyOn(window.URL, 'revokeObjectURL');
-    const clickSpy = spyOn(HTMLAnchorElement.prototype, 'click');
+    let archivo = '';
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) {
+      archivo = this.download;
+    });
+    cargar(revisionBase);
 
-    const fixture = TestBed.createComponent(RevisionesDetalleComponent);
-    fixture.detectChanges();
+    fixture.componentInstance.descargarPdf();
+    const req = httpMock.expectOne(`${url}/pdf`);
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
 
-    httpMock.expectOne(`${baseUrl}/rev-1`).flush({ ...revisionBase, pdfUrl: undefined });
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    component.descargarPdf();
-
-    const pdfReq = httpMock.expectOne(`${baseUrl}/rev-1/pdf`);
-    expect(pdfReq.request.method).toBe('GET');
-    expect(pdfReq.request.responseType).toBe('blob');
-    pdfReq.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
-
-    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(archivo).toBe('review-carlos-mendez-2026-12-18.pdf');
     expect(revokeSpy).toHaveBeenCalledWith('blob:mock-pdf');
-    expect(component.descargandoPdf).toBeFalse();
-
-    const refreshReq = httpMock.expectOne(`${baseUrl}/rev-1`);
-    expect(refreshReq.request.method).toBe('GET');
-    refreshReq.flush({ ...revisionBase, pdfUrl: '/api/v1/revisiones/rev-1/pdf' });
-    fixture.detectChanges();
-
-    expect(component.revision?.pdfUrl).toBe('/api/v1/revisiones/rev-1/pdf');
-    expect(component.error).toBe('');
-    expect(component.errorPdf).toBe('');
-    expect(fixture.nativeElement.textContent).toContain('/api/v1/revisiones/rev-1/pdf');
+    expect(fixture.componentInstance.descargandoPdf).toBeFalse();
   });
 
-  it('mantiene la descarga y la revisión visible si el refresco posterior falla', () => {
-    spyOn(window.URL, 'createObjectURL').and.returnValue('blob:mock-pdf');
-    spyOn(window.URL, 'revokeObjectURL');
-    spyOn(HTMLAnchorElement.prototype, 'click');
-
-    const fixture = TestBed.createComponent(RevisionesDetalleComponent);
+  it('keeps the review on screen when the PDF fails', () => {
+    cargar(revisionBase);
+    fixture.componentInstance.descargarPdf();
+    httpMock.expectOne(`${url}/pdf`).flush(new Blob(['x']), { status: 500, statusText: 'Error' });
     fixture.detectChanges();
-
-    httpMock.expectOne(`${baseUrl}/rev-1`).flush({ ...revisionBase, pdfUrl: undefined });
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    component.descargarPdf();
-
-    httpMock.expectOne(`${baseUrl}/rev-1/pdf`).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
-
-    const refreshReq = httpMock.expectOne(`${baseUrl}/rev-1`);
-    refreshReq.flush('error', { status: 500, statusText: 'Server Error' });
-    fixture.detectChanges();
-
-    expect(component.revision?.id).toBe('rev-1');
-    expect(component.error).toBe('');
-    expect(component.errorPdf).toBe('');
-    expect(component.descargandoPdf).toBeFalse();
+    expect(texto()).toContain('PDF not downloaded');
+    expect(texto()).toContain('2100 kcal');
   });
 
-  it('muestra errorPdf y no refresca cuando falla la descarga del PDF con 404', () => {
-    const fixture = TestBed.createComponent(RevisionesDetalleComponent);
+  it('shows a clear message when the review does not exist', () => {
+    httpMock.expectOne(url).flush('x', { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
-
-    httpMock.expectOne(`${baseUrl}/rev-1`).flush({ ...revisionBase, pdfUrl: undefined });
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    component.descargarPdf();
-
-    const pdfReq = httpMock.expectOne(`${baseUrl}/rev-1/pdf`);
-    pdfReq.flush(new Blob(['not found']), { status: 404, statusText: 'Not Found' });
-    fixture.detectChanges();
-
-    expect(component.errorPdf).toBe('No se encontró el PDF de la revisión.');
-    expect(component.descargandoPdf).toBeFalse();
+    expect(texto()).toContain('This review was not found.');
   });
 });

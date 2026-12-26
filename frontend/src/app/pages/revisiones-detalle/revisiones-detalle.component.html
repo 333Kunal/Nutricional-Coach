@@ -1,40 +1,112 @@
-<h2>Detalle de la revisión mensual</h2>
+<main class="page">
+  <a class="btn btn-quiet" routerLink="/revisiones">
+    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+    Back to reviews
+  </a>
 
-<div *ngIf="error" class="error">{{ error }}</div>
-<div *ngIf="errorPdf" class="error">{{ errorPdf }}</div>
+  @if (cargando) {
+    <p class="page-lead" role="status">Loading review…</p>
+  } @else if (error) {
+    <h1>Monthly review</h1>
+    <div class="notice notice-error" role="alert">
+      <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.5v.01" /></svg>
+      <span>{{ error }}</span>
+    </div>
+    <button type="button" class="btn retry" (click)="cargar()">Try again</button>
+  } @else if (revision) {
+    <header>
+      <div>
+        <h1>{{ revision.fechaRevision ? (revision.fechaRevision | date: 'MMMM y') + ' review' : 'Monthly review' }}</h1>
+        <p class="page-lead">
+          <a class="link" [routerLink]="['/pacientes', revision.pacienteId]">{{ nombrePaciente || 'View patient' }}</a>
+          @if (revision.fechaRevision) {
+            <span>reviewed on {{ revision.fechaRevision | date: 'd MMMM y' }}</span>
+          }
+        </p>
+      </div>
+      <button type="button" class="btn btn-primary" [disabled]="descargandoPdf" (click)="descargarPdf()">
+        <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg>
+        {{ descargandoPdf ? 'Preparing PDF…' : 'Download PDF' }}
+      </button>
+    </header>
+    @if (errorPdf) {
+      <div class="notice notice-error" role="alert">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.5v.01" /></svg>
+        <span>{{ errorPdf }}</span>
+      </div>
+    }
 
-<div *ngIf="cargando && !revision">Cargando revisión...</div>
+    <div class="layout">
+      <section aria-labelledby="t-plan">
+        <h2 id="t-plan">New plan</h2>
+        <h3>Diet</h3>
+        <p [class.soft]="!revision.ajustesDieta">{{ revision.ajustesDieta || 'No diet changes written.' }}</p>
+        <h3>Training</h3>
+        <p [class.soft]="!revision.ajustesEntreno">{{ revision.ajustesEntreno || 'No training changes written.' }}</p>
+        <h3>Comments</h3>
+        <p [class.soft]="!revision.comentariosAjuste">{{ revision.comentariosAjuste || 'No comments written.' }}</p>
+      </section>
 
-<div *ngIf="revision && !error">
-  <dl>
-    <dt>ID</dt>
-    <dd>{{ revision.id }}</dd>
-    <dt>ID Paciente</dt>
-    <dd>{{ revision.pacienteId }}</dd>
-    <dt>Fecha de revisión</dt>
-    <dd>{{ revision.fechaRevision || '-' }}</dd>
-    <dt>Medición anterior</dt>
-    <dd>{{ revision.medicionAnteriorId || '-' }}</dd>
-    <dt>Medición actual</dt>
-    <dd>{{ revision.medicionActualId || '-' }}</dd>
-    <dt>Delta peso (kg)</dt>
-    <dd>{{ revision.deltaPeso ?? '-' }}</dd>
-    <dt>Delta grasa corporal (%)</dt>
-    <dd>{{ revision.deltaGrasa ?? '-' }}</dd>
-    <dt>Delta masa muscular (kg)</dt>
-    <dd>{{ revision.deltaMusculo ?? '-' }}</dd>
-    <dt>Ajustes de dieta</dt>
-    <dd>{{ revision.ajustesDieta || '-' }}</dd>
-    <dt>Ajustes de entrenamiento</dt>
-    <dd>{{ revision.ajustesEntreno || '-' }}</dd>
-    <dt>Comentarios de ajuste</dt>
-    <dd>{{ revision.comentariosAjuste || '-' }}</dd>
-    <dt>URL del PDF</dt>
-    <dd>{{ pdfUrlTexto }}</dd>
-  </dl>
+      <section class="compare" aria-labelledby="t-cambios">
+        <h2 id="t-cambios">What changed</h2>
+        @if (!comparacionLista) {
+          <p class="soft" role="status">Loading measurements…</p>
+        } @else if (!filas.length) {
+          <p class="soft">This review has no measurements to compare.</p>
+        } @else {
+          @for (b of barras; track b.titulo) {
+            <div class="bar-head">
+              <span>{{ b.titulo }} <small>{{ b.fecha | date: 'd MMM y' }}</small></span>
+              <strong>{{ b.pesoKg | number: '1.0-1' }} kg</strong>
+            </div>
+            <div class="bar" aria-hidden="true">
+              <span class="muscle" [style.width.%]="b.musculo"></span>
+              <span class="fat" [style.width.%]="b.grasa"></span>
+              <span class="rest" [style.width.%]="b.resto"></span>
+            </div>
+          }
+          @if (tieneAntesYDespues) {
+            <ul>
+              <li class="muscle">Muscle</li>
+              <li class="fat">Fat</li>
+              <li class="rest">Everything else</li>
+            </ul>
+          }
 
-  <button type="button" (click)="descargarPdf()" [disabled]="descargandoPdf">
-    {{ descargandoPdf ? 'Descargando PDF...' : 'Descargar PDF' }}
-  </button>
-  <button type="button" (click)="volver()">Volver al listado</button>
-</div>
+          <table>
+            <thead>
+              <tr>
+                <td></td>
+                @if (tieneAntesYDespues) {
+                  <th scope="col">Before</th>
+                  <th scope="col">After</th>
+                }
+                <th scope="col">Change</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of filas; track f.etiqueta) {
+                <tr>
+                  <th scope="row">{{ f.etiqueta }} <small>{{ f.unidad }}</small></th>
+                  @if (tieneAntesYDespues) {
+                    <td>{{ f.antes === null ? 'Not taken' : (f.antes | number: '1.1-1') }}</td>
+                    <td>{{ f.despues === null ? 'Not taken' : (f.despues | number: '1.1-1') }}</td>
+                  }
+                  <td class="change">
+                    @if (f.cambio === null) {
+                      <span class="soft">Unknown</span>
+                    } @else if (f.cambio === 0) {
+                      None
+                    } @else {
+                      {{ f.cambio > 0 ? '+' : '−' }}{{ (f.cambio < 0 ? -f.cambio : f.cambio) | number: '1.1-1' }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+    </div>
+  }
+</main>

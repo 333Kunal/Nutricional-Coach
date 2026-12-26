@@ -8,7 +8,7 @@ import { PacienteService } from '../../core/services/paciente.service';
 import { PacienteFormComponent } from '../paciente-form/paciente-form.component';
 
 /**
- * Página de edición de paciente (updatePatient — PUT /api/v1/pacientes/{id}).
+ * Edit a patient. Saves with PUT /api/v1/pacientes/{id}.
  */
 @Component({
   selector: 'app-pacientes-editar',
@@ -29,6 +29,7 @@ export class PacientesEditarComponent implements OnInit {
   cargando = false;
   guardando = false;
   cargado = false;
+  nombreGuardado = '';
   error = '';
 
   constructor(
@@ -40,7 +41,7 @@ export class PacientesEditarComponent implements OnInit {
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
-      this.error = 'ID de paciente no válido.';
+      this.error = 'This link has no patient ID. Go back and choose a patient.';
       return;
     }
     this.pacienteId = id;
@@ -59,11 +60,15 @@ export class PacientesEditarComponent implements OnInit {
           telefono: data.telefono ?? '',
           objetivo: data.objetivo ?? ''
         };
+        this.nombreGuardado = `${this.paciente.nombre} ${this.paciente.apellidos}`.trim();
         this.cargado = true;
         this.cargando = false;
       },
-      error: () => {
-        this.error = 'No se encontró el paciente.';
+      error: (err: HttpErrorResponse) => {
+        this.error =
+          err.status === 404
+            ? 'This patient was not found. They may have been removed.'
+            : 'The patient did not load. Check that the backend is running, then reload the page.';
         this.cargando = false;
       }
     });
@@ -82,11 +87,11 @@ export class PacientesEditarComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         if (err.status === 404) {
-          this.error = 'Paciente no encontrado.';
+          this.error = 'Changes not saved: this patient was not found. They may have been removed.';
         } else if (err.status === 400) {
-          this.error = 'Verifica nombre y email obligatorios.';
+          this.error = 'Changes not saved. Check the first name and email.';
         } else {
-          this.error = 'No se pudo actualizar el paciente.';
+          this.error = 'Changes not saved. Check that the backend is running, then try again.';
         }
         this.guardando = false;
       }

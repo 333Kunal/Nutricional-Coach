@@ -1,65 +1,100 @@
-<h2>Recordatorios y seguimiento mensual</h2>
+<main class="page">
+  <h1>Reminders</h1>
+  <p class="page-lead">Writing a patient's monthly review marks their reminder as done and plans the next one.</p>
 
-<div class="filtros" role="tablist" aria-label="Filtrar recordatorios por estado">
-  <button
-    *ngFor="let opcion of opcionesFiltro"
-    type="button"
-    role="tab"
-    [attr.aria-selected]="filtroEstado === opcion.valor"
-    [class.activo]="filtroEstado === opcion.valor"
-    (click)="cambiarFiltro(opcion.valor)"
-  >
-    {{ opcion.etiqueta }}
-  </button>
-</div>
+  <div class="filters" role="group" aria-label="Show">
+    @for (o of opcionesFiltro; track o.valor) {
+      <button type="button" [attr.aria-pressed]="filtroEstado === o.valor" (click)="cambiarFiltro(o.valor)">
+        {{ o.etiqueta }}
+      </button>
+    }
+  </div>
 
-<div *ngIf="error" class="error">{{ error }}</div>
-<div *ngIf="errorFeedback" class="error">{{ errorFeedback }}</div>
-<div *ngIf="exitoFeedback" class="exito">{{ exitoFeedback }}</div>
+  @if (error) {
+    <div class="notice notice-error" role="alert">
+      <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.5v.01" /></svg>
+      <span>{{ error }}</span>
+    </div>
+    <button type="button" class="btn retry" (click)="cargar()">Try again</button>
+  } @else if (cargando || estadoNombres === 'cargando') {
+    <p class="soft" role="status">Loading reminders…</p>
+  } @else {
+    @for (g of grupos; track g.titulo) {
+      <section>
+        @if (g.titulo) {
+          <h2>{{ g.titulo }} <span>{{ g.recordatorios.length }}</span></h2>
+        }
+        <ul>
+          @for (r of g.recordatorios; track r.id) {
+            <li [class.late]="vencido(r)">
+              <div class="date">
+                <strong>{{ r.fechaProgramada ? (r.fechaProgramada | date: formatoFecha(r)) : 'No date' }}</strong>
+                <span>{{ cuando(r) }}</span>
+              </div>
 
-<div *ngIf="cargando">Cargando recordatorios...</div>
+              <div class="body">
+                @if (eliminado(r)) {
+                  <p class="name soft">{{ nombre(r) }}</p>
+                } @else {
+                  <a class="name" [routerLink]="['/pacientes', r.pacienteId]">{{ nombre(r) }}</a>
+                }
+                <p class="soft">{{ tipo(r) }}</p>
 
-<table *ngIf="!cargando && recordatorios.length > 0">
-  <thead>
-    <tr>
-      <th>Fecha programada</th>
-      <th>Paciente ID</th>
-      <th>Tipo</th>
-      <th>Estado</th>
-      <th>Feedback del paciente</th>
-      <th>Acción</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr *ngFor="let rec of recordatorios">
-      <td>{{ rec.fechaProgramada || '-' }}</td>
-      <td>{{ rec.pacienteId }}</td>
-      <td>{{ rec.tipo || '-' }}</td>
-      <td>
-        <span class="estado-badge" [class.completado]="rec.estado === 'COMPLETADO'">
-          {{ rec.estado || 'PENDIENTE' }}
-        </span>
-      </td>
-      <td>
-        <input
-          type="text"
-          [(ngModel)]="feedbackPorId[rec.id!]"
-          placeholder="Escribir feedback del paciente..."
-        />
-      </td>
-      <td>
-        <button
-          type="button"
-          (click)="guardarFeedback(rec)"
-          [disabled]="guardandoId === rec.id"
-        >
-          {{ guardandoId === rec.id ? 'Guardando...' : 'Guardar feedback' }}
-        </button>
-      </td>
-    </tr>
-  </tbody>
-</table>
+                @if (editandoId === r.id) {
+                  <form (ngSubmit)="guardarNota(r)">
+                    <label for="nota">What did the patient tell you?</label>
+                    <textarea id="nota" name="nota" rows="3" [maxlength]="maximoNota" [(ngModel)]="borrador"
+                      aria-describedby="nota-cuenta"></textarea>
+                    <p class="soft" id="nota-cuenta">{{ borrador.length }} of {{ maximoNota }} characters</p>
+                    @if (errorNota) {
+                      <p class="field-error" role="alert">{{ errorNota }}</p>
+                    }
+                    <div class="actions">
+                      <button type="submit" class="btn btn-primary" [disabled]="guardando">
+                        {{ guardando ? 'Saving…' : 'Save note' }}
+                      </button>
+                      <button type="button" class="btn" (click)="cerrarNota()">Cancel</button>
+                    </div>
+                  </form>
+                } @else {
+                  @if (r.feedbackPaciente) {
+                    <p class="note">{{ r.feedbackPaciente }}</p>
+                  }
+                  <button type="button" class="btn btn-quiet" (click)="abrirNota(r)"
+                    [attr.aria-label]="(r.feedbackPaciente ? 'Edit note for ' : 'Add note for ') + nombre(r)">
+                    {{ r.feedbackPaciente ? 'Edit note' : 'Add note' }}
+                  </button>
+                  @if (guardadaId === r.id) {
+                    <span class="saved" role="status">Note saved</span>
+                  }
+                }
+              </div>
 
-<div *ngIf="!cargando && !error && recordatorios.length === 0">
-  {{ mensajeVacio }}
-</div>
+              @if (!hecho(r) && !eliminado(r)) {
+                <a class="btn write" [routerLink]="['/pacientes', r.pacienteId, 'revisiones', 'nueva']"
+                  [attr.aria-label]="'Write review for ' + nombre(r)">Write review</a>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <section class="empty">
+        @switch (filtroEstado) {
+          @case ('PENDIENTE') {
+            <h2>Nothing to do</h2>
+            <p class="soft">A reminder appears here when you add a patient or write a review.</p>
+          }
+          @case ('COMPLETADO') {
+            <h2>Nothing done yet</h2>
+            <p class="soft">A reminder moves here after you write that patient's next review.</p>
+          }
+          @default {
+            <h2>No reminders yet</h2>
+            <p class="soft">A reminder is created when you add a patient.</p>
+          }
+        }
+      </section>
+    }
+  }
+</main>

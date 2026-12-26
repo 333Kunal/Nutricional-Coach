@@ -1,0 +1,86 @@
+/* Wide screens: the menu stays on the left while the page scrolls */
+.shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
+
+.menu {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 2rem 1rem;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 0.75rem;
+  color: var(--ink);
+  font: 650 1.125rem/1.2 var(--font-display);
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+
+/* The mark is a small body composition bar, like the ones on every page */
+.mark { display: flex; flex: none; width: 1.75rem; height: 1.25rem; overflow: hidden; border-radius: 0.1875rem; }
+.mark i { flex: 2; background: var(--rest); }
+.mark i:nth-child(1) { flex: 5; background: var(--beet); }
+.mark i:nth-child(2) { background: var(--turmeric); }
+
+nav { display: grid; gap: 0.25rem; margin-top: 2rem; }
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: none;
+}
+nav a:hover { color: var(--ink); background: var(--canvas); }
+nav a.active { background: var(--beet-tint); color: var(--beet-dark); font-weight: 600; }
+
+/* Hidden until someone reaches it with the Tab key */
+.skip { position: fixed; top: 0.75rem; left: 0.75rem; z-index: 20; }
+.skip:not(:focus) { transform: translateY(-5rem); }
+
+/* Smaller laptops and tablets: the menu moves to the top */
+@media (max-width: 75rem) {
+  .shell { display: block; }
+  .menu {
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: auto;
+    padding: 0.625rem 1.5rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { padding: 0; }
+  nav { display: flex; margin: 0; }
+}
+
+/* Phones: the three links sit at the bottom, near the thumb */
+@media (max-width: 40rem) {
+  .menu { position: static; }
+  nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    justify-content: space-around;
+    padding: 0.375rem 0.5rem calc(0.375rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  nav a { flex: 1; flex-direction: column; justify-content: center; gap: 0.125rem; min-height: 3.25rem; padding: 0; font-size: 0.875rem; }
+  .content { padding-bottom: 4.5rem; }
+}
+
+@media print {
+  .menu, .skip { display: none; }
+  .shell { display: block; }
+}

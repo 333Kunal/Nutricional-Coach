@@ -1,52 +1,71 @@
-<h2>Revisiones mensuales</h2>
+<main class="page">
+  <header>
+    <h1>Reviews</h1>
+    @if (revisiones.length) {
+      <a class="btn btn-primary" routerLink="/revisiones/nueva">Write review</a>
+    }
+  </header>
 
-<button type="button" (click)="irNueva()">Nueva revisión</button>
+  @if (error) {
+    <div class="notice notice-error" role="alert">
+      <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.5v.01" /></svg>
+      <span>{{ error }}</span>
+    </div>
+    <button type="button" class="btn retry" (click)="cargar()">Try again</button>
+  } @else if (cargando || estadoNombres === 'cargando') {
+    <p class="soft" role="status">Loading reviews…</p>
+  } @else if (!revisiones.length) {
+    <section class="empty">
+      <h2>No reviews yet</h2>
+      <p class="soft">A review compares two measurements and sets the diet and training plan for the next month.</p>
+      <a class="btn btn-primary" routerLink="/revisiones/nueva">Write review</a>
+    </section>
+  } @else {
+    <div class="control search">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+      <input id="busquedaRevisiones" name="busquedaRevisiones" type="search" [(ngModel)]="terminoBusqueda"
+        aria-label="Search reviews" placeholder="Search by patient name" autocomplete="off" />
+    </div>
 
-<div *ngIf="error" class="error">{{ error }}</div>
-<div *ngIf="errorPdf" class="error">{{ errorPdf }}</div>
-
-<div *ngIf="cargando">Cargando revisiones...</div>
-
-<table *ngIf="!cargando && revisiones.length > 0">
-  <thead>
-    <tr>
-      <th>Fecha</th>
-      <th>Paciente ID</th>
-      <th>Delta peso (kg)</th>
-      <th>Delta grasa (%)</th>
-      <th>Delta músculo (kg)</th>
-      <th>Ajustes dieta</th>
-      <th>Ajustes entreno</th>
-      <th>PDF</th>
-      <th>Acciones</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr *ngFor="let rev of revisiones">
-      <td>{{ rev.fechaRevision || '-' }}</td>
-      <td>{{ rev.pacienteId }}</td>
-      <td>{{ rev.deltaPeso ?? '-' }}</td>
-      <td>{{ rev.deltaGrasa ?? '-' }}</td>
-      <td>{{ rev.deltaMusculo ?? '-' }}</td>
-      <td>{{ rev.ajustesDieta || '-' }}</td>
-      <td>{{ rev.ajustesEntreno || '-' }}</td>
-      <td>
-        <span [class]="tienePdf(rev) ? 'pdf-badge pdf-disponible' : 'pdf-badge pdf-pendiente'">
-          {{ estadoPdf(rev) }}
-        </span>
-      </td>
-      <td>
-        <button type="button" (click)="verDetalle(rev.id!)">Ver detalle</button>
-        <button
-          type="button"
-          (click)="descargarPdf(rev.id!)"
-          [disabled]="descargandoId === rev.id"
-        >
-          {{ descargandoId === rev.id ? 'Descargando...' : 'Descargar PDF' }}
-        </button>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-<div *ngIf="!cargando && !error && revisiones.length === 0">No hay revisiones registradas.</div>
+    @for (g of grupos; track g.mes) {
+      <section class="month">
+        <h2>{{ g.mes ? (g.mes + '-01' | date: 'MMMM y') : 'No date' }} <span>{{ g.revisiones.length }}</span></h2>
+        <ul>
+          @for (r of g.revisiones; track r.id) {
+            <li>
+              <span class="day">{{ r.fechaRevision ? (r.fechaRevision | date: 'd MMM') : '' }}</span>
+              <div class="body">
+                <a class="name" [routerLink]="['/revisiones', r.id]">{{ nombre(r) }}</a>
+                <p class="plan">{{ r.ajustesDieta || r.ajustesEntreno || r.comentariosAjuste || 'No plan written.' }}</p>
+              </div>
+              <dl>
+                <div>
+                  <dt>Weight</dt>
+                  <dd [class.none]="r.deltaPeso == null">{{ cambio(r.deltaPeso, 'kg') }}</dd>
+                </div>
+                <div>
+                  <dt>Body fat</dt>
+                  <dd [class.none]="r.deltaGrasa == null">{{ cambio(r.deltaGrasa, 'points') }}</dd>
+                </div>
+              </dl>
+              <button type="button" class="btn pdf" [disabled]="descargandoId === r.id" (click)="descargarPdf(r)"
+                [attr.aria-label]="'Download PDF for ' + nombre(r)">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg>
+                {{ descargandoId === r.id ? 'Preparing…' : 'PDF' }}
+              </button>
+              @if (falloPdfId === r.id) {
+                <p class="field-error" role="alert">{{ errorPdf }}</p>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <section class="empty" role="status">
+        <h2>No matching reviews</h2>
+        <p class="soft">Check the spelling of the patient's name.</p>
+        <button type="button" class="btn" (click)="terminoBusqueda = ''">Show all reviews</button>
+      </section>
+    }
+  }
+</main>

@@ -1,8 +1,29 @@
-<nav>
-  <a routerLink="/pacientes" routerLinkActive="active">Pacientes</a>
-  <a routerLink="/pacientes/nuevo" routerLinkActive="active">Nuevo paciente</a>
-  <a routerLink="/revisiones" routerLinkActive="active">Revisiones</a>
-  <a routerLink="/recordatorios" routerLinkActive="active">Recordatorios</a>
-</nav>
+<button type="button" class="btn btn-primary skip" (click)="irAlContenido()">Skip to content</button>
 
-<router-outlet></router-outlet>
+<div class="shell">
+  <div class="menu">
+    <a class="brand" routerLink="/pacientes">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      {{ title }}
+    </a>
+
+    <nav aria-label="Main">
+      <a routerLink="/pacientes" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a4 4 0 0 1 0 7M18.5 14.5c2.2.8 3.5 2.8 3.5 5.5" /></svg>
+        Patients
+      </a>
+      <a routerLink="/revisiones" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9.5 11h6M9.5 15h6" /></svg>
+        Reviews
+      </a>
+      <a routerLink="/recordatorios" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" /></svg>
+        Reminders
+      </a>
+    </nav>
+  </div>
+
+  <div class="content">
+    <router-outlet />
+  </div>
+</div>

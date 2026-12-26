@@ -1,33 +1,91 @@
-<h2>Mediciones del paciente</h2>
+<main class="page">
+  <button type="button" class="btn btn-quiet" (click)="volver()">
+    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+    Back to patient
+  </button>
 
-<div *ngIf="error" class="error">{{ error }}</div>
+  <header>
+    <div>
+      <h1>Measurements</h1>
+      @if (nombrePaciente) {
+        <p class="page-lead">{{ nombrePaciente }}</p>
+      }
+    </div>
+    @if (filas.length) {
+      <button type="button" class="btn btn-primary" (click)="irNuevo()">Add measurement</button>
+    }
+  </header>
 
-<div *ngIf="cargando && !mediciones.length">Cargando mediciones...</div>
+  @if (error) {
+    <div class="notice notice-error" role="alert">
+      <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.5v.01" /></svg>
+      <span>{{ error }}</span>
+    </div>
+    <button type="button" class="btn retry" (click)="cargar()">Try again</button>
+  } @else if (cargando) {
+    <p class="page-lead" role="status">Loading measurements…</p>
+  } @else if (!filas.length) {
+    <section class="empty">
+      <div class="bar" aria-hidden="true"></div>
+      <h2>No measurements yet</h2>
+      <p>Add the first one to start tracking weight, fat and muscle over time.</p>
+      <button type="button" class="btn btn-primary" (click)="irNuevo()">Add measurement</button>
+    </section>
+  } @else {
+    @if (resumen) {
+      <p class="summary">
+        Since {{ filas[filas.length - 1].fecha | date: 'd MMMM y' }}: <strong>{{ resumen }}</strong>
+      </p>
+    }
 
-<div *ngIf="!cargando && !error && mediciones.length > 0">
-  <button type="button" (click)="irNuevo()">Nueva medición</button>
-  <button type="button" (click)="volver()">Volver al paciente</button>
+    <ul class="legend" aria-label="Bar colours">
+      <li class="muscle">Muscle</li>
+      <li class="fat">Fat</li>
+      <li class="rest">Everything else</li>
+    </ul>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Fecha</th>
-        <th>Peso (kg)</th>
-        <th>Grasa (%)</th>
-        <th>Masa muscular (kg)</th>
-        <th>Cintura (cm)</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr *ngFor="let m of mediciones">
-        <td>{{ m.fecha }}</td>
-        <td>{{ m.pesoKg }}</td>
-        <td>{{ m.grasaPct }}</td>
-        <td>{{ m.masaMuscularKg ?? '-' }}</td>
-        <td>{{ m.cinturaCm ?? '-' }}</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
-
-<div *ngIf="!cargando && !error && mediciones.length === 0">No hay mediciones registradas para este paciente.</div>
+    <table role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Date</th>
+          <th scope="col" role="columnheader">Body composition</th>
+          @for (c of filas[0].celdas; track c.etiqueta) {
+            <th scope="col" role="columnheader" class="num">{{ c.etiqueta }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @for (fila of filas; track fila.id; let primera = $first) {
+          <tr role="row" [class.latest]="primera">
+            <th scope="row" role="rowheader">
+              {{ fila.fecha | date: 'd MMM y' }}
+              @if (primera) {
+                <small>Latest</small>
+              }
+            </th>
+            <td role="cell" class="bar-cell">
+              <div class="bar" aria-hidden="true">
+                <span class="muscle" [style.width.%]="fila.barra.musculo"></span>
+                <span class="fat" [style.width.%]="fila.barra.grasa"></span>
+                <span class="rest" [style.width.%]="fila.barra.resto"></span>
+              </div>
+            </td>
+            @for (c of fila.celdas; track c.etiqueta) {
+              <td role="cell" class="num">
+                <span class="label" aria-hidden="true">{{ c.etiqueta }}</span>
+                @if (c.valor === null) {
+                  <span class="missing">Not taken</span>
+                } @else {
+                  {{ c.valor | number: '1.1-1' }}<span class="unit"> {{ c.unidad }}</span>
+                  @if (c.cambio !== null) {
+                    <small>{{ c.cambio === 0 ? 'no change' : (c.cambio > 0 ? '+' : '−') + (abs(c.cambio) | number: '1.1-1') }}</small>
+                  }
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</main>

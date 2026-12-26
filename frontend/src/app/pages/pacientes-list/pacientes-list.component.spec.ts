@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { API_BASE_URL } from '../../core/api.config';
 import { PacienteDTO } from '../../core/models/paciente.dto';
@@ -9,36 +9,13 @@ import { PacientesListComponent } from './pacientes-list.component';
 
 describe('PacientesListComponent', () => {
   let httpMock: HttpTestingController;
-  let router: Router;
-  const listUrl = `${API_BASE_URL}/pacientes?page=0&size=10`;
-  const baseUrl = `${API_BASE_URL}/pacientes`;
+  let fixture: ComponentFixture<PacientesListComponent>;
+  const pagina = (n: number) => `${API_BASE_URL}/pacientes?page=${n}&size=100`;
 
   const pacientesDemo: PacienteDTO[] = [
-    {
-      id: 'pac-1',
-      nombre: 'María',
-      apellidos: 'García López',
-      email: 'maria.garcia@example.com',
-      telefono: '600111222',
-      objetivo: 'Definición',
-      fechaAlta: '2026-11-10'
-    },
-    {
-      id: 'pac-2',
-      nombre: 'Carlos',
-      apellidos: 'Pérez Ruiz',
-      email: 'carlos.perez@nutricion.es',
-      telefono: '600333444',
-      objetivo: 'Volumen',
-      fechaAlta: '2026-11-12'
-    },
-    {
-      id: 'pac-3',
-      nombre: 'Lucía',
-      apellidos: 'Martín',
-      email: 'lucia.martin@example.com',
-      fechaAlta: '2026-11-15'
-    }
+    { id: 'pac-1', nombre: 'María', apellidos: 'García López', email: 'maria.garcia@example.com', objetivo: 'Build muscle' },
+    { id: 'pac-2', nombre: 'Carlos', apellidos: 'Pérez Ruiz', email: 'carlos.perez@nutricion.es' },
+    { id: 'pac-3', nombre: 'Lucía', apellidos: 'Martín', email: 'lucia.martin@example.com' }
   ];
 
   beforeEach(async () => {
@@ -48,152 +25,104 @@ describe('PacientesListComponent', () => {
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
-    router = TestBed.inject(Router);
+    fixture = TestBed.createComponent(PacientesListComponent);
+    fixture.detectChanges();
   });
 
-  afterEach(() => {
-    httpMock.verify();
-  });
+  afterEach(() => httpMock.verify());
 
-  it('filtra pacientes por nombre, apellidos sin tildes y email, y permite limpiar la búsqueda', () => {
-    const fixture = TestBed.createComponent(PacientesListComponent);
+  const el = () => fixture.nativeElement as HTMLElement;
+  const filas = () => Array.from(el().querySelectorAll<HTMLElement>('tbody tr'));
+
+  /** Answers the calls the page makes after the patients arrive. */
+  function cargarDemo(): void {
+    httpMock.expectOne(pagina(1)).flush(pacientesDemo);
+    httpMock.expectOne(`${API_BASE_URL}/recordatorios`).flush([
+      { id: 'r-1', pacienteId: 'pac-2', fechaProgramada: '2020-01-01', estado: 'PENDIENTE' },
+      { id: 'r-2', pacienteId: 'pac-1', fechaProgramada: '2999-01-01', estado: 'PENDIENTE' }
+    ]);
+    httpMock.expectOne(`${API_BASE_URL}/pacientes/pac-1/mediciones`).flush([
+      { id: 'm-1', fecha: '2026-10-01', pesoKg: 70, grasaPct: 25 },
+      { id: 'm-2', fecha: '2026-11-01', pesoKg: 68, grasaPct: 23 }
+    ]);
+    httpMock.expectOne(`${API_BASE_URL}/pacientes/pac-2/mediciones`).flush([]);
+    httpMock.expectOne(`${API_BASE_URL}/pacientes/pac-3/mediciones`).flush('x', { status: 500, statusText: 'Error' });
     fixture.detectChanges();
+  }
 
-    const listReq = httpMock.expectOne(listUrl);
-    expect(listReq.request.method).toBe('GET');
-    listReq.flush(pacientesDemo);
-    fixture.detectChanges();
-
-    const input = fixture.nativeElement.querySelector('#busquedaPacientes') as HTMLInputElement;
-    expect(input).not.toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(3);
-
-    input.value = '  garcia  ';
+  function buscar(texto: string): void {
+    const input = el().querySelector('#busquedaPacientes') as HTMLInputElement;
+    input.value = texto;
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
+  }
 
-    let filas = Array.from(fixture.nativeElement.querySelectorAll('tbody tr')) as HTMLElement[];
-    expect(filas.length).toBe(1);
-    expect(filas[0].textContent).toContain('María García López');
-
-    input.value = 'NUTRICION.ES';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    filas = Array.from(fixture.nativeElement.querySelectorAll('tbody tr')) as HTMLElement[];
-    expect(filas.length).toBe(1);
-    expect(filas[0].textContent).toContain('Carlos Pérez Ruiz');
-
-    const limpiarBtn = fixture.nativeElement.querySelector('.btn-limpiar') as HTMLButtonElement;
-    expect(limpiarBtn).not.toBeNull();
-    limpiarBtn.click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(3);
-    expect(fixture.nativeElement.querySelector('.btn-limpiar')).toBeNull();
+  it('sorts by name and shows the latest measurement', () => {
+    cargarDemo();
+    expect(filas().map((f) => f.querySelector('th a')?.textContent?.trim())).toEqual([
+      'Carlos Pérez Ruiz',
+      'Lucía Martín',
+      'María García López'
+    ]);
+    expect(filas()[0].textContent).toContain('Add first measurement');
+    expect(filas()[2].textContent).toContain('68 kg');
+    expect(filas()[2].querySelector('a')?.getAttribute('href')).toBe('/pacientes/pac-1');
   });
 
-  it('muestra mensaje de sin coincidencias cuando el filtro no encuentra resultados', () => {
-    const fixture = TestBed.createComponent(PacientesListComponent);
-    fixture.detectChanges();
+  it('searches by name without accents and by email, and clears the search', () => {
+    cargarDemo();
+    buscar('  garcia  ');
+    expect(filas().length).toBe(1);
+    expect(filas()[0].textContent).toContain('María García López');
 
-    httpMock.expectOne(listUrl).flush(pacientesDemo);
-    fixture.detectChanges();
+    buscar('NUTRICION.ES');
+    expect(filas().length).toBe(1);
+    expect(filas()[0].textContent).toContain('Carlos Pérez Ruiz');
 
-    const input = fixture.nativeElement.querySelector('#busquedaPacientes') as HTMLInputElement;
-    input.value = 'inexistente';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
+    buscar('nobody');
+    expect(el().querySelector('table')).toBeNull();
+    expect(el().textContent).toContain('No matching patients');
 
-    expect(fixture.nativeElement.querySelector('table')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('No hay pacientes que coincidan con la búsqueda.');
-    expect(fixture.nativeElement.textContent).not.toContain('No hay pacientes registrados.');
+    (el().querySelector('.btn-limpiar') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(filas().length).toBe(3);
   });
 
-  it('muestra mensaje de listado vacío cuando no hay pacientes registrados', () => {
-    const fixture = TestBed.createComponent(PacientesListComponent);
+  it('shows only patients with an overdue review', () => {
+    cargarDemo();
+    expect(fixture.componentInstance.totalVencidos).toBe(1);
+    el().querySelectorAll<HTMLButtonElement>('.filters button')[1].click();
     fixture.detectChanges();
-
-    httpMock.expectOne(listUrl).flush([]);
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('table')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('No hay pacientes registrados.');
+    expect(filas().length).toBe(1);
+    expect(filas()[0].textContent).toContain('Overdue');
   });
 
-  it('elimina un paciente tras confirmación (soft-delete DELETE) y actualiza la vista filtrada', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
-
-    const fixture = TestBed.createComponent(PacientesListComponent);
+  it('loads every page when there are more than 100 patients', () => {
+    const lote = Array.from({ length: 100 }, (_, i) => ({ id: `x-${i}`, nombre: `P${i}`, email: `p${i}@example.com` }));
+    httpMock.expectOne(pagina(1)).flush(lote);
+    httpMock.expectOne(pagina(2)).flush([{ id: 'x-100', nombre: 'Last', email: 'last@example.com' }]);
     fixture.detectChanges();
+    expect(filas().length).toBe(101);
 
-    httpMock.expectOne(listUrl).flush(pacientesDemo);
-    fixture.detectChanges();
-
-    const input = fixture.nativeElement.querySelector('#busquedaPacientes') as HTMLInputElement;
-    input.value = 'example.com';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(2);
-
-    const component = fixture.componentInstance;
-    component.eliminar(pacientesDemo[0]);
-
-    const delReq = httpMock.expectOne(`${baseUrl}/pac-1`);
-    expect(delReq.request.method).toBe('DELETE');
-    delReq.flush(null, { status: 204, statusText: 'No Content' });
-    fixture.detectChanges();
-
-    const filas = Array.from(fixture.nativeElement.querySelectorAll('tbody tr')) as HTMLElement[];
-    expect(filas.length).toBe(1);
-    expect(filas[0].textContent).toContain('Lucía Martín');
-    expect(component.eliminandoId).toBeNull();
-    expect(component.errorEliminar).toBeNull();
+    httpMock.expectOne(`${API_BASE_URL}/recordatorios`).flush([]);
+    fixture.destroy();
+    httpMock.match((r) => r.url.endsWith('/mediciones'));
   });
 
-  it('no envía DELETE si se cancela la confirmación y muestra errorEliminar ante 404', () => {
-    const confirmSpy = spyOn(window, 'confirm').and.returnValue(false);
-
-    const fixture = TestBed.createComponent(PacientesListComponent);
+  it('shows an empty state when there are no patients', () => {
+    httpMock.expectOne(pagina(1)).flush([]);
     fixture.detectChanges();
-
-    httpMock.expectOne(listUrl).flush(pacientesDemo);
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    component.eliminar(pacientesDemo[0]);
-    httpMock.expectNone(`${baseUrl}/pac-1`);
-
-    confirmSpy.and.returnValue(true);
-    component.eliminar(pacientesDemo[0]);
-
-    httpMock
-      .expectOne(`${baseUrl}/pac-1`)
-      .flush('not found', { status: 404, statusText: 'Not Found' });
-    fixture.detectChanges();
-
-    expect(component.errorEliminar).toBe('Paciente no encontrado.');
-    expect(component.eliminandoId).toBeNull();
+    expect(el().querySelector('table')).toBeNull();
+    expect(el().textContent).toContain('No patients yet');
   });
 
-  it('muestra error cuando falla la carga inicial y navega a nuevo, detalle y edición', () => {
-    const navSpy = spyOn(router, 'navigate');
-    const fixture = TestBed.createComponent(PacientesListComponent);
+  it('shows an error and loads again with "Try again"', () => {
+    httpMock.expectOne(pagina(1)).flush('error', { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
+    expect(el().querySelector('[role=alert]')?.textContent).toContain('did not load');
 
-    httpMock.expectOne(listUrl).flush('error', { status: 500, statusText: 'Server Error' });
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    expect(component.error).toBe('No se pudieron cargar los pacientes.');
-    expect(component.cargando).toBeFalse();
-
-    component.irNuevo();
-    component.verDetalle('pac-1');
-    component.editar('pac-1');
-
-    expect(navSpy).toHaveBeenCalledWith(['/pacientes/nuevo']);
-    expect(navSpy).toHaveBeenCalledWith(['/pacientes', 'pac-1']);
-    expect(navSpy).toHaveBeenCalledWith(['/pacientes', 'pac-1', 'editar']);
+    (el().querySelector('.retry') as HTMLButtonElement).click();
+    cargarDemo();
+    expect(filas().length).toBe(3);
   });
 });

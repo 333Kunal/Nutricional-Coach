@@ -1,156 +1,128 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 
 import { API_BASE_URL } from '../../core/api.config';
 import { MedicionBiometricaDTO } from '../../core/models/medicion.dto';
-import { RevisionDTO } from '../../core/models/revision.dto';
 import { RevisionesNuevoComponent } from './revisiones-nuevo.component';
 
 describe('RevisionesNuevoComponent', () => {
   let httpMock: HttpTestingController;
-  let router: Router;
+  let fixture: ComponentFixture<RevisionesNuevoComponent>;
+  let navSpy: jasmine.Spy;
 
-  const medicionesDemo: MedicionBiometricaDTO[] = [
-    {
-      id: 'med-1',
-      pacienteId: 'pac-1',
-      fecha: '2026-11-15',
-      pesoKg: 80.25,
-      grasaPct: 20.5,
-      masaMuscularKg: undefined
-    },
-    {
-      id: 'med-2',
-      pacienteId: 'pac-1',
-      fecha: '2026-12-15',
-      pesoKg: 78.6,
-      grasaPct: 19.15,
-      masaMuscularKg: 35.45
-    }
+  const mediciones: MedicionBiometricaDTO[] = [
+    { id: 'med-0', pacienteId: 'pac-1', fecha: '2026-10-15', pesoKg: 82, grasaPct: 22 },
+    { id: 'med-2', pacienteId: 'pac-1', fecha: '2026-12-15', pesoKg: 78.6, grasaPct: 19.1, masaMuscularKg: 35.4 },
+    { id: 'med-1', pacienteId: 'pac-1', fecha: '2026-11-15', pesoKg: 80.2, grasaPct: 20.5 }
   ];
 
-  async function setup(routeParams: Record<string, string> = { id: 'pac-1' }) {
+  async function abrir(params: Record<string, string>): Promise<RevisionesNuevoComponent> {
     await TestBed.configureTestingModule({
       imports: [RevisionesNuevoComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap(routeParams) } }
-        }
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params) } } }
       ]
     }).compileComponents();
-
     httpMock = TestBed.inject(HttpTestingController);
-    router = TestBed.inject(Router);
-    return TestBed.createComponent(RevisionesNuevoComponent);
+    navSpy = spyOn(TestBed.inject(Router), 'navigate');
+    fixture = TestBed.createComponent(RevisionesNuevoComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
   }
 
-  afterEach(() => {
-    httpMock.verify();
-  });
-
-  it('precarga pacienteId desde la ruta y carga sus mediciones biométricas', async () => {
-    const fixture = await setup({ id: 'pac-1' });
-    fixture.detectChanges();
-
-    const medReq = httpMock.expectOne(`${API_BASE_URL}/pacientes/pac-1/mediciones`);
-    expect(medReq.request.method).toBe('GET');
-    medReq.flush(medicionesDemo);
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    expect(component.revision.pacienteId).toBe('pac-1');
-    expect(component.mediciones.length).toBe(2);
-    expect(fixture.nativeElement.querySelector('#medicionAnteriorSelect')).not.toBeNull();
-  });
-
-  it('recalcula deltaPeso, deltaGrasa y deltaMusculo con redondeo y fallback 0 en masaMuscularKg', async () => {
-    const fixture = await setup({});
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    component.mediciones = medicionesDemo;
-    component.revision.medicionAnteriorId = 'med-1';
-    component.revision.medicionActualId = 'med-2';
-
-    component.recalcularDeltas();
-
-    expect(component.revision.deltaPeso).toBe(-1.65);
-    expect(component.revision.deltaGrasa).toBe(-1.35);
-    expect(component.revision.deltaMusculo).toBe(35.45);
-  });
-
-  it('valida pacienteId obligatorio sin enviar petición HTTP', async () => {
-    const fixture = await setup({});
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    component.revision.pacienteId = '   ';
-    component.guardar();
-
-    expect(component.error).toBe('El ID del paciente es obligatorio.');
-    expect(component.cargando).toBeFalse();
-  });
-
-  it('envía POST /pacientes/{id}/revisiones con pacienteId recortado, muestra éxito y navega', async () => {
-    const fixture = await setup({});
-    const navSpy = spyOn(router, 'navigate');
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    component.revision.pacienteId = '  pac-9  ';
-    component.revision.ajustesDieta = '2200 kcal';
-    component.revision.fechaRevision = '';
-
-    component.guardar();
-
-    const createReq = httpMock.expectOne(`${API_BASE_URL}/pacientes/pac-9/revisiones`);
-    expect(createReq.request.method).toBe('POST');
-    expect(createReq.request.body.pacienteId).toBe('pac-9');
-    expect(createReq.request.body.fechaRevision).toBeUndefined();
-
-    const creada: RevisionDTO = {
-      id: 'rev-99',
-      pacienteId: 'pac-9',
-      deltaPeso: -1.2,
-      deltaGrasa: -0.8,
-      deltaMusculo: 0.3,
-      ajustesDieta: '2200 kcal'
-    };
-    createReq.flush(creada, { status: 201, statusText: 'Created' });
-    fixture.detectChanges();
-
-    expect(component.cargando).toBeFalse();
-    expect(component.exito).toBe('Revisión mensual creada correctamente.');
-    expect(component.revisionCreada?.id).toBe('rev-99');
-    expect(fixture.nativeElement.textContent).toContain('Deltas registrados');
-
-    component.verDetalleCreada();
-    component.volver();
-    expect(navSpy).toHaveBeenCalledWith(['/revisiones', 'rev-99']);
-    expect(navSpy).toHaveBeenCalledWith(['/revisiones']);
-  });
-
-  it('muestra error cuando falla la creación de la revisión', async () => {
-    const fixture = await setup({});
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    component.revision.pacienteId = 'pac-9';
-    component.guardar();
-
+  function responderContexto(lista: MedicionBiometricaDTO[] = mediciones): void {
+    httpMock.expectOne(`${API_BASE_URL}/pacientes/pac-1/mediciones`).flush(lista);
+    httpMock.expectOne(`${API_BASE_URL}/revisiones`).flush([
+      { id: 'r-1', pacienteId: 'pac-1', fechaRevision: '2026-10-16', ajustesDieta: 'Older plan' },
+      { id: 'r-2', pacienteId: 'pac-1', fechaRevision: '2026-11-16', ajustesDieta: '2100 kcal' },
+      { id: 'r-3', pacienteId: 'other', fechaRevision: '2026-12-01', ajustesDieta: 'Not theirs' }
+    ]);
     httpMock
-      .expectOne(`${API_BASE_URL}/pacientes/pac-9/revisiones`)
-      .flush('error', { status: 400, statusText: 'Bad Request' });
+      .expectOne(`${API_BASE_URL}/recordatorios`)
+      .flush([{ id: 'n-1', pacienteId: 'pac-1', estado: 'PENDIENTE', feedbackPaciente: 'Sleeping better' }]);
     fixture.detectChanges();
+  }
 
-    expect(component.error).toBe('No se pudo crear la revisión mensual.');
-    expect(component.cargando).toBeFalse();
-    expect(component.revisionCreada).toBeUndefined();
+  async function abrirConPaciente(lista?: MedicionBiometricaDTO[]): Promise<RevisionesNuevoComponent> {
+    const c = await abrir({ id: 'pac-1' });
+    httpMock
+      .expectOne(`${API_BASE_URL}/pacientes/pac-1`)
+      .flush({ id: 'pac-1', nombre: 'Carlos', apellidos: 'Méndez', email: 'carlos@example.com' });
+    responderContexto(lista);
+    return c;
+  }
+
+  const texto = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  afterEach(() => httpMock.verify());
+
+  it('compares the two newest measurements and shows the last plan and the note', async () => {
+    const c = await abrirConPaciente();
+    expect([c.antesId, c.despuesId]).toEqual(['med-1', 'med-2']);
+    expect(texto()).toContain('For Carlos Méndez');
+    expect(texto()).toContain('Weight down 1.6 kg, body fat down 1.4 points.');
+    expect(c.resumen).not.toContain('muscle');
+    expect(texto()).toContain('2100 kcal');
+    expect(texto()).not.toContain('Older plan');
+    expect(texto()).toContain('Sleeping better');
+  });
+
+  it('does not save without a patient or a plan', async () => {
+    const c = await abrir({});
+    httpMock
+      .expectOne(`${API_BASE_URL}/pacientes?page=1&size=100`)
+      .flush([{ id: 'pac-1', nombre: 'Carlos', email: 'carlos@example.com' }]);
+    c.guardar();
+    fixture.detectChanges();
+    expect(texto()).toContain('Choose who this review is for.');
+    expect(texto()).toContain('Fill in at least one of the three boxes.');
+  });
+
+  it('does not save when "Before" is newer than "After"', async () => {
+    const c = await abrirConPaciente();
+    c.plan.ajustesDieta = '2200 kcal';
+    c.antesId = 'med-2';
+    c.despuesId = 'med-0';
+    c.guardar();
+    fixture.detectChanges();
+    expect(texto()).toContain('must be older');
+  });
+
+  it('saves with POST and opens the new review', async () => {
+    const c = await abrirConPaciente();
+    c.plan.ajustesDieta = '  2200 kcal ';
+    c.guardar();
+    const req = httpMock.expectOne(`${API_BASE_URL}/pacientes/pac-1/revisiones`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(
+      jasmine.objectContaining({
+        pacienteId: 'pac-1',
+        medicionAnteriorId: 'med-1',
+        medicionActualId: 'med-2',
+        ajustesDieta: '2200 kcal',
+        fechaRevision: c.hoy
+      })
+    );
+    req.flush({ id: 'rev-99', pacienteId: 'pac-1' }, { status: 201, statusText: 'Created' });
+    expect(navSpy).toHaveBeenCalledWith(['/revisiones', 'rev-99']);
+  });
+
+  it('can save a plan with one measurement, and keeps the text when saving fails', async () => {
+    const c = await abrirConPaciente([mediciones[0]]);
+    expect(texto()).toContain('You need two measurements');
+    c.plan.comentariosAjuste = 'First month';
+    c.guardar();
+    const req = httpMock.expectOne(`${API_BASE_URL}/pacientes/pac-1/revisiones`);
+    expect(req.request.body.medicionAnteriorId).toBeUndefined();
+    req.flush('x', { status: 500, statusText: 'Error' });
+    fixture.detectChanges();
+    expect(texto()).toContain('The review was not saved.');
+    expect(c.plan.comentariosAjuste).toBe('First month');
+    expect(c.guardando).toBeFalse();
   });
 });

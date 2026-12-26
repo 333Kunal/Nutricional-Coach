@@ -1,31 +1,13 @@
-.campo {
-  margin-bottom: 1rem;
-}
+h1 { margin-top: 0.75rem; }
 
-.campo label {
+app-paciente-form {
   display: block;
-  margin-bottom: 0.25rem;
-  font-weight: bold;
+  margin-top: 2rem;
 }
 
-.campo input {
-  width: 100%;
-  max-width: 400px;
-  padding: 0.4rem;
-  box-sizing: border-box;
-}
-
-button {
-  cursor: pointer;
-  margin-right: 0.5rem;
-}
-
-.error {
-  color: #b00;
-  margin: 0.5rem 0;
-}
-
-.exito {
-  color: #070;
-  margin: 1rem 0;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
 }

@@ -1,39 +1,62 @@
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 1rem;
+a.btn { text-decoration: none; }
+p { margin: 0; }
+.soft { color: var(--ink-soft); }
+.retry { margin-top: 1rem; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
 }
 
-th, td {
-  border: 1px solid #ccc;
-  padding: 0.5rem;
-  text-align: left;
+.search { max-width: 24rem; padding-left: 0.875rem; color: var(--ink-soft); }
+.search input { color: var(--ink); }
+
+.month, .search + .empty { margin-top: 2.5rem; }
+h2 span { color: var(--ink-soft); font-weight: 400; }
+.empty { max-width: 30rem; }
+.empty p { margin: 0.5rem 0 1.25rem; }
+
+ul { margin: 0.75rem 0 0; padding: 0; list-style: none; }
+
+li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) 15rem 7.5rem;
+  gap: 0.5rem 1.5rem;
+  align-items: start;
+  padding: 1.125rem 0;
+  border-top: 1px solid var(--line);
 }
 
-button {
-  cursor: pointer;
-  margin-right: 0.5rem;
+/* The name link covers its whole row, so you can click anywhere on it */
+li:hover { background: var(--surface); }
+.name { color: var(--ink); font-size: 1.125rem; font-weight: 600; text-decoration: none; }
+.name::after { content: ""; position: absolute; inset: 0; }
+li:hover .name { color: var(--beet); }
+
+.day { padding-top: 0.125rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.plan {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-soft);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.error {
-  color: #b00;
-  margin: 0.5rem 0;
-}
+dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0; }
+dt { color: var(--ink-soft); font-size: 0.9375rem; }
+dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.none { color: var(--ink-soft); font-weight: 400; }
 
-.pdf-badge {
-  display: inline-block;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
+.pdf { position: relative; }
+.field-error { grid-column: 2 / -1; margin: 0; }
 
-.pdf-disponible {
-  background-color: #e6f4ea;
-  color: #137333;
-}
-
-.pdf-pendiente {
-  background-color: #f1f3f4;
-  color: #5f6368;
+@media (max-width: 52rem) {
+  li { grid-template-columns: minmax(0, 1fr) auto; }
+  .day, .body, .field-error { grid-column: 1 / -1; }
 }

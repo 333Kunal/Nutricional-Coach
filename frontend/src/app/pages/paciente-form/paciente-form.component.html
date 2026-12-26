@@ -1,31 +1,79 @@
-<form (ngSubmit)="submitted.emit()" #f="ngForm">
-  <div class="campo">
-    <label for="nombre">Nombre *</label>
-    <input id="nombre" name="nombre" type="text" [(ngModel)]="paciente.nombre" required />
+<form #f="ngForm" (ngSubmit)="enviar(f)" novalidate>
+  <fieldset>
+    <legend>Name</legend>
+    <div class="fields">
+      <div class="field">
+        <label for="nombre">First name</label>
+        <div class="control" [class.invalid]="mal(nombre, f)">
+          <input id="nombre" name="nombre" type="text" autocomplete="off" #nombre="ngModel"
+            [(ngModel)]="paciente.nombre" required pattern=".*\S.*"
+            aria-describedby="nombre-error" [attr.aria-invalid]="mal(nombre, f)" />
+        </div>
+        @if (mal(nombre, f)) {
+          <p class="field-error" id="nombre-error">Enter the patient's first name.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="apellidos">Last name <span class="optional">(optional)</span></label>
+        <div class="control">
+          <input id="apellidos" name="apellidos" type="text" autocomplete="off" [(ngModel)]="paciente.apellidos" />
+        </div>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Contact</legend>
+    <div class="fields">
+      <div class="field">
+        <label for="email">Email</label>
+        <div class="control" [class.invalid]="mal(email, f)">
+          <input id="email" name="email" type="email" autocomplete="off" #email="ngModel"
+            [(ngModel)]="paciente.email" required email
+            aria-describedby="email-error" [attr.aria-invalid]="mal(email, f)" />
+        </div>
+        @if (mal(email, f)) {
+          <p class="field-error" id="email-error">Enter an email like name&#64;example.com.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="telefono">Phone <span class="optional">(optional)</span></label>
+        <div class="control">
+          <input id="telefono" name="telefono" type="tel" autocomplete="off" [(ngModel)]="paciente.telefono" />
+        </div>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Goal</legend>
+    <div class="field">
+      <label for="objetivo">What does the patient want to achieve? <span class="optional">(optional)</span></label>
+      <div class="control">
+        <input id="objetivo" name="objetivo" type="text" autocomplete="off" [(ngModel)]="paciente.objetivo" />
+      </div>
+      <div class="goals" role="group" aria-label="Common goals">
+        @for (o of objetivos; track o) {
+          <button type="button" [attr.aria-pressed]="paciente.objetivo === o" (click)="paciente.objetivo = o">
+            {{ o }}
+          </button>
+        }
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="end">
+    @if (error) {
+      <div class="notice notice-error" role="alert">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.5v.01" /></svg>
+        <span>{{ error }}</span>
+      </div>
+    }
+    <div class="actions">
+      <button type="submit" class="btn btn-primary" [disabled]="cargando">{{ submitLabel }}</button>
+      <button type="button" class="btn" (click)="cancelled.emit()">{{ cancelLabel }}</button>
+    </div>
   </div>
-
-  <div class="campo">
-    <label for="apellidos">Apellidos</label>
-    <input id="apellidos" name="apellidos" type="text" [(ngModel)]="paciente.apellidos" />
-  </div>
-
-  <div class="campo">
-    <label for="email">Email *</label>
-    <input id="email" name="email" type="email" [(ngModel)]="paciente.email" required />
-  </div>
-
-  <div class="campo">
-    <label for="telefono">Teléfono</label>
-    <input id="telefono" name="telefono" type="tel" [(ngModel)]="paciente.telefono" />
-  </div>
-
-  <div class="campo">
-    <label for="objetivo">Objetivo</label>
-    <input id="objetivo" name="objetivo" type="text" [(ngModel)]="paciente.objetivo" />
-  </div>
-
-  <div *ngIf="error" class="error">{{ error }}</div>
-
-  <button type="submit" [disabled]="cargando">{{ submitLabel }}</button>
-  <button type="button" (click)="cancelled.emit()">{{ cancelLabel }}</button>
 </form>

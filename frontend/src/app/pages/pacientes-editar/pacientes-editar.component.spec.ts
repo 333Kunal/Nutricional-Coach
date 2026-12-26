@@ -93,7 +93,7 @@ describe('PacientesEditarComponent', () => {
       { status: 404, statusText: 'Not Found' }
     );
 
-    expect(component.error).toContain('no encontrado');
+    expect(component.error).toContain('not found');
     expect(component.guardando).toBeFalse();
   });
 
@@ -116,7 +116,7 @@ describe('PacientesEditarComponent', () => {
     const putReq = httpMock.expectOne(`${baseUrl}/p-1`);
     putReq.flush('Bad request', { status: 400, statusText: 'Bad Request' });
 
-    expect(component.error).toContain('nombre y email');
+    expect(component.error).toContain('first name and email');
     expect(component.guardando).toBeFalse();
   });
 
